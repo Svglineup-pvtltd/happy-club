@@ -108,6 +108,16 @@ body.view [onclick^="togglePay"],body.view [onclick^="markAll"],body.view [oncli
 .hd .l{justify-content:center;gap:10px}
 .hd .logo{width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,#ffe29a,#e5a92b);color:#1e2a6b;font-size:15px;font-weight:900}
 .hd h1{font-size:18px}.hd .s{font-size:11px}
+.nb{background:linear-gradient(180deg,#eef1ff,#fff)!important;border:2px solid #1e3a8a!important;border-radius:20px;padding:12px 10px;box-shadow:0 6px 16px rgba(30,58,138,.18)}
+.nb::before{content:"Society Report";display:block;color:#1e3a8a;font-weight:800;font-size:16px;border-left:6px solid #1e3a8a;padding-left:10px;margin:0 0 12px 2px}
+.nb .st3{display:flex;gap:8px}
+.nb .st3>div{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 4px;border:0!important;border-radius:14px;background:#178a48;box-shadow:0 4px 10px rgba(0,0,0,.18)}
+.nb .st3>div:nth-child(2){background:#c62f31}
+.nb .st3>div:nth-child(3){background:#1e3a8a}
+.nb .st3 span{order:1;background:#fff;color:#15302b!important;font-size:11px;font-weight:800;padding:3px 7px;border-radius:7px;white-space:nowrap}
+.nb .st3 b{order:2;color:#fff!important;font-size:18px}
+.nb .st3 i{order:3;background:rgba(255,255,255,.22)!important;width:auto;height:auto;border-radius:8px;padding:4px 14px;margin:0;font-size:20px;font-style:normal}
+.nb .st3n{color:#c62f31!important;margin-top:8px}
 </style>
 </head>
 <body>
@@ -835,16 +845,17 @@ function sendLoanReq(){var mid=$('lm').value,amt=+$('la').value;if(!mid||!amt)re
 function vLoan(){
   if(!S.members.length)return '<div class="card mu">Add members first.</div>';
   var opts=S.members.map(function(m){return '<option value="'+m.id+'">'+esc(m.name)+'</option>'}).join('');
+  function mcol(id){var i=S.members.map(function(m){return m.id}).indexOf(id);return 'hsl('+Math.round((i*137.5+215)%360)+',80%,92%)'}
   var list=S.loans.map(function(l){var o=outst(l,'9999-12'),i1=Math.round(l.amount*S.rate/100),np=0;
     for(var k in S.pay){var p=S.pay[k][l.mid];if(p&&p.lid===l.id)np++}
     var bar=o>0?'background:rgba(230,60,60,.14);border:1px solid rgba(230,60,60,.45)':'background:rgba(26,155,87,.14);border:1px solid rgba(26,155,87,.45)';
-    return '<div class="card"><div class="row"><b style="font-size:17px">'+esc(name(l.mid))+'</b><span style="display:flex;align-items:center;gap:6px"><b>Loan '+inr(l.amount)+'</b>'+(isAdmin()&&o>0?'<button class="b o" aria-label="Edit" style="min-height:0;height:32px;padding:0 10px;margin:0;font-size:14px" onclick="editLoan(\''+l.mid+'\')">\u270f\ufe0f</button>':'')+'</span></div>'+
+    return '<div class="card" style="background:'+mcol(l.mid)+'"><div class="row"><b style="font-size:17px">'+esc(name(l.mid))+'</b><span style="display:flex;align-items:center;gap:6px"><b>Loan '+inr(l.amount)+'</b>'+(isAdmin()&&o>0?'<button class="b o" aria-label="Edit" style="min-height:0;height:24px;padding:0 6px;margin:0;font-size:11px" onclick="editLoan(\''+l.mid+'\')">\u270f\ufe0f</button>':'')+'</span></div>'+
     '<div class="mu" style="margin-top:4px">'+(l.date?'Loan date: '+l.date.split('-').reverse().join('-')+' \u00b7 ':'')+'Starts '+mlabel(l.start)+'</div>'+
     '<div class="mu">Paid '+np+' \u00b7 Installment '+inr(S.dep+l.emi+i1)+' ('+inr(S.dep)+'+'+inr(l.emi)+'+'+inr(i1)+')</div>'+
     '<div class="ro" style="margin:8px 0 0;justify-content:space-between;'+bar+'">Paid '+inr(l.amount-o)+'<span>Pending '+inr(o)+'</span></div></div>'}).join('');
   var bm={};S.loans.forEach(function(l){var b=bm[l.mid]=bm[l.mid]||{mid:l.mid,tot:0,out:0,n:0};b.tot+=l.amount;b.out+=outst(l,'9999-12');b.n++});
   var mlist=Object.keys(bm).map(function(k){return bm[k]}).sort(function(a,b){return (b.out>0)-(a.out>0)||name(a.mid).localeCompare(name(b.mid))}).map(function(b){
-    return '<div class="card" style="padding:10px 12px;margin-bottom:8px"><div style="display:flex;align-items:center;gap:8px"><b style="flex:1">'+esc(name(b.mid))+'</b><span class="'+(b.out>0?'bad':'ok')+'" style="font-size:14px;font-weight:700">'+(b.out>0?'Pending '+inr(b.out):'Closed')+'</span>'+(isAdmin()&&b.out>0?'<button class="b o" aria-label="Edit" style="min-height:0;height:32px;padding:0 10px;margin:0;font-size:14px" onclick="editLoan(\''+b.mid+'\')">✏️</button>':'')+'</div><div class="mu" style="font-size:13px">Loan '+inr(b.tot)+(b.n>1?' ('+b.n+' loan)':'')+' · Paid '+inr(b.tot-b.out)+'</div></div>'}).join('');
+    return '<div class="card" style="padding:10px 12px;margin-bottom:8px;background:'+mcol(b.mid)+'"><div style="display:flex;align-items:center;gap:8px"><b style="flex:1">'+esc(name(b.mid))+'</b><span class="'+(b.out>0?'bad':'ok')+'" style="font-size:14px;font-weight:700">'+(b.out>0?'Pending '+inr(b.out):'Closed')+'</span>'+(isAdmin()&&b.out>0?'<button class="b o" aria-label="Edit" style="min-height:0;height:24px;padding:0 6px;margin:0;font-size:11px" onclick="editLoan(\''+b.mid+'\')">✏️</button>':'')+'</div><div class="mu" style="font-size:13px">Loan '+inr(b.tot)+(b.n>1?' ('+b.n+' loan)':'')+' · Paid '+inr(b.tot-b.out)+'</div></div>'}).join('');
   var tabs='<div class="row" style="justify-content:flex-start;margin-bottom:14px"><button class="b'+(showLF?'':' o')+'" style="flex:1" onclick="showLF=true;lmem=false;render()">'+(isAdmin()?'Add New Loan':'Apply for Loan')+'</button><button class="b'+(lmem&&!showLF?'':' o')+'" style="flex:1" onclick="showLF=false;lmem=!lmem;render()">Loan Members</button></div>';
   var me=''; try{var un=String(AU.currentUser.email).split('@')[0];S.members.forEach(function(m){if(loginId(m.name)===un)me=m.id})}catch(e){}
   var opts2=S.members.filter(function(m){return !me||m.id===me}).map(function(m){return '<option value="'+m.id+'"'+(m.id===me?' selected':'')+'>'+esc(m.name)+'</option>'}).join('');
