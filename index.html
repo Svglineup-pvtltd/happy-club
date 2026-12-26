@@ -44,7 +44,7 @@ body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,-appl
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .dd>summary{list-style:none;cursor:pointer}.dd>summary::-webkit-details-marker{display:none}.dd .ar{font-size:20px;transition:transform .2s}.dd[open] .ar{transform:rotate(180deg)}
 #v{padding-bottom:96px}#fab{position:fixed;right:16px;bottom:calc(20px + env(safe-area-inset-bottom,0px));width:58px;height:58px;border-radius:50%;border:0;background:var(--pr);font-size:26px;line-height:1;box-shadow:0 4px 14px #0004;z-index:60;padding:0;min-height:0;display:flex;align-items:center;justify-content:center}
-#psh{position:fixed;inset:0;z-index:70}#psh .pc{position:absolute;left:50%;transform:translateX(-50%);width:200px;max-width:calc(100% - 24px);bottom:calc(96px + env(safe-area-inset-bottom,0px));background:#fff;border:1.5px solid #1b8a4a;border-radius:16px;padding:10px 12px 12px;box-shadow:0 6px 24px #0003}#psh .pt{text-align:center;font-size:15px;font-weight:800;color:#111;margin-bottom:2px}#psh button{display:block;width:100%;height:38px;margin-top:8px;background:#fff;color:#14803c;border:1.5px solid #1b8a4a;border-radius:12px;font-size:14px;font-weight:700;padding:0;min-height:0}
+#psh{position:fixed;inset:0;z-index:70}#psh .pc{position:absolute;right:12px;width:180px;max-width:calc(100% - 24px);bottom:calc(96px + env(safe-area-inset-bottom,0px));background:#fff;border:1.5px solid #1b8a4a;border-radius:16px;padding:10px 12px 12px;box-shadow:0 6px 24px #0003}#psh .pt{text-align:center;font-size:15px;font-weight:800;color:#111;margin-bottom:2px}#psh button{display:block;width:100%;height:38px;margin-top:8px;background:#fff;color:#14803c;border:1.5px solid #1b8a4a;border-radius:12px;font-size:14px;font-weight:700;padding:0;min-height:0}
 .stat{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:10px}
 .stat b{display:block;font-size:18px}.stat span{font-size:12px;color:var(--mu)}
 input,select{width:100%;padding:10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font-size:15px;margin:4px 0 8px}
@@ -217,7 +217,11 @@ function enablePush(){
     if(p!=='granted')return say('Notification allow nahi hui. Phone Settings mein allow karein.');
     return pushSave().then(function(){say('✅ Notification chalu ho gayi.')})}).catch(function(){say('Notification chalu nahi ho payi.')})}
 var WA_GROUP='https://chat.whatsapp.com/BMu02Mwvq3QKfJB1QOK1U2';
-function waGroup(t){window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank')}
+function openWA(q){var web='https://wa.me/'+q;
+  if(!/Android/i.test(navigator.userAgent)){window.open(web,'_blank');return}
+  var ph=q.split('?')[0],t=q.split('text=')[1]||'';
+  location.href='intent://send?'+(ph?'phone='+ph+'&':'')+'text='+t+'#Intent;scheme=whatsapp;package=com.whatsapp;S.browser_fallback_url='+encodeURIComponent(web)+';end'}
+function waGroup(t){openWA('?text='+encodeURIComponent(t))}
 function cpOld(t){try{var x=document.createElement('textarea');x.value=t;x.style.position='absolute';x.style.left='-9999px';document.body.appendChild(x);x.select();document.execCommand('copy');document.body.removeChild(x)}catch(e){}}
 function reqMsg(r){var u='';try{u=location.href.split('#')[0]}catch(e){}return '🤝 Happy Club Society\n🔔 *Loan Application*\n\n👤 Member: '+r.name+'\n💰 Amount: '+inr(r.amt)+'\n🕒 '+reqDt(r.ts)+'\n⏳ Status: waiting for admin approval\n\nDetails dekhne ke liye app kholein'+(u&&u.indexOf('http')===0?':\n'+u:'.')}
 function payNotice(txt){try{var ts=Date.now(),rid='p'+ts+Math.floor(Math.random()*1e3),by=String(AU.currentUser.email).split('@')[0];DB.collection('loanReqs').doc(rid).set({id:rid,pay:1,txt:txt,name:'',amt:0,ts:ts,by:by,s:'a',st:ts,adm:1}).catch(function(){})}catch(e){}}
@@ -477,9 +481,90 @@ function sharePage(){
     ['WhatsApp',function(){
       var file=null;try{file=new File([blob],fn,{type:'application/pdf'})}catch(e){}
       if(file&&navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:title}).catch(function(){})}
-      else window.open('https://wa.me/?text='+encodeURIComponent('🤝 '+title+'\n'+lines.join('\n')),'_blank')}],
+      else openWA('?text='+encodeURIComponent('🤝 '+title+'\n'+lines.join('\n')))}],
     ['PDF Save',function(){var u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=fn;document.body.appendChild(a);a.click();setTimeout(function(){document.body.removeChild(a);URL.revokeObjectURL(u)},3000)}],
     ['Close',null]])}
+function shareLoan(el){
+  var c=el.closest('.card'),skip=[].map.call(c.querySelectorAll('button'),function(b){return b.innerText.trim()});
+  var txt='🤝 Happy Club Society - Loan Details\n'+c.innerText.split('\n').map(function(x){return x.trim()}).filter(function(x){return x&&skip.indexOf(x)<0}).join('\n');
+  var items=[['WhatsApp',function(){openWA('?text='+encodeURIComponent(txt))}]];
+  if(navigator.share)items.push(['Other Apps',function(){navigator.share({text:txt}).catch(function(){})}]);
+  items.push(['Close',null]);pshOpen('Share Loan',items)}
+function balText(){
+  var m=today().slice(0,7),y=+m.slice(0,4),n=+m.slice(5),pm=(n===1?(y-1)+'-12':y+'-'+p2(n-1)),c=cycStart()||'';
+  function lm(l){return String(l.date||l.start).slice(0,7)}
+  function bankAt(u){var b=openBal(),k,id,p;
+    for(k in S.pay)if(k>=c&&k<=u)for(id in S.pay[k]){p=S.pay[k][id];b+=p.dep+p.prin+p.int}
+    S.loans.forEach(function(l){if(loanInCyc(l)&&lm(l)<=u)b-=l.amount});
+    (S.bi||[]).forEach(function(x){var k=String(x.date).slice(0,7);if(k>=c&&k<=u)b+=x.amt});return b}
+  var dep=0,prin=0,int=0,bi=0,id,p,st=monthStats(m);
+  for(id in S.pay[m]||{}){p=S.pay[m][id];dep+=p.dep;prin+=p.prin;int+=p.int}
+  (S.bi||[]).forEach(function(x){if(String(x.date).slice(0,7)===m)bi+=x.amt});
+  var nl=S.loans.filter(function(l){return lm(l)===m}),
+    act=S.loans.filter(function(l){return outst(l,'9999-12')>0||lm(l)===m});
+  return ['🤝 Happy Club Society','📅 '+mlabel(m)+' Statement','',
+    '🏦 Balance at end of '+mlabel(pm)+': '+inr(bankAt(pm)),'',
+    '💰 Collected this month',
+    'Monthly deposit (excluding loan): '+inr(dep),
+    'Loan installment: '+inr(prin),
+    'Loan interest: '+inr(int),
+    'Total collected: '+inr(dep+prin+int),
+    'Bank interest / charge: '+(bi<0?'−':'')+inr(Math.abs(bi)),'',
+    '📤 New loans this month: '+(nl.length?'':'none')].concat(
+    nl.map(function(l){return '• '+name(l.mid)+': '+inr(l.amount)}),
+    ['','🏦 Bank balance this month: '+inr(bankAt(m)),'','📋 Loan details'+(act.length?'':': no pending loans')],
+    act.map(function(l){var o=Math.max(0,outst(l,'9999-12'));return '• '+name(l.mid)+': Loan '+inr(l.amount)+', Paid '+inr(l.amount-o)+', Pending '+inr(o)}),
+    ['',st.pn.length?'⏳ Payment pending: '+st.pn.join(', '):(S.members.length?'✅ All members have paid':'')]).join('\n')}
+function stmtPdf(txt){
+  var W=1240,H=1754,pages=[],cv,g,y;
+  function page(){cv=document.createElement('canvas');cv.width=W;cv.height=H;g=cv.getContext('2d');pages.push(cv);
+    g.fillStyle='#fff';g.fillRect(0,0,W,H);var gr=g.createLinearGradient(0,0,W,250);gr.addColorStop(0,'#1f2a6b');gr.addColorStop(1,'#3b4cc0');g.fillStyle=gr;g.fillRect(0,0,W,250);
+    var im=document.querySelector('.hd .logo img');
+    if(im&&im.complete){g.save();g.beginPath();g.arc(155,125,80,0,7);g.clip();g.drawImage(im,75,45,160,160);g.restore()}
+    g.fillStyle='#fff';g.textAlign='left';g.font='bold 62px sans-serif';g.fillText('Happy Club Society',270,120);
+    g.font='32px sans-serif';g.fillText('Deposit, Loan & Interest Manager',270,175);y=330}
+  function wrap(t,max){var o=[],l='';t.split(' ').forEach(function(w){var n=l?l+' '+w:w;if(g.measureText(n).width>max&&l){o.push(l);l=w}else l=n});o.push(l);return o}
+  page();var C=['#24306f','#eef1ff'];
+  txt.split('\n').slice(1).forEach(function(raw){
+    var head=/^[^A-Za-z0-9•\u0900-\u097F]/.test(raw),t=raw.replace(/^[^A-Za-z0-9•\u0900-\u097F]+/,'');
+    if(!t){y+=6;return}
+    if(y>H-160)page();
+    var bal=raw.indexOf('🏦')===0,i=t.lastIndexOf(': ₹');if(i<0)i=t.lastIndexOf(': −₹');
+    function box(c,h){g.fillStyle=c;g.beginPath();g.roundRect?g.roundRect(60,y-46,W-120,h,18):g.rect(60,y-46,W-120,h);g.fill()}
+    if(head){
+      if(raw.indexOf('💰')===0)C=['#178a48','#e7f6ee'];else if(raw.indexOf('📤')===0)C=['#d9720b','#fff2e2'];
+      else if(raw.indexOf('📋')===0)C=['#c62f31','#fdeaea'];else if(raw.indexOf('✅')===0)C=['#178a48','#e7f6ee'];
+      else if(raw.indexOf('⏳')===0)C=['#c62f31','#fdeaea'];else C=['#24306f','#eef1ff'];
+      if(bal)C=t.indexOf('this month')>0?['#0b6b5d','#e4f4f0']:['#2456c7','#e8f0fd'];}
+    g.font=(head?'bold 38px':'34px')+' sans-serif';
+    var lines=i>0&&t.charAt(0)!=='•'?null:wrap(t,W-200),h=lines?lines.length*48+16:62;
+    if(y+h>H-60){var f=g.font;page();g.font=f}
+    box(head?C[0]:C[1],h);g.fillStyle=head?'#fff':'#15302b';g.textAlign='left';
+    if(lines)lines.forEach(function(l,k){g.fillText(l,90,y+k*48)});
+    else{g.fillText(t.slice(0,i),90,y);g.textAlign='right';g.fillText(t.slice(i+2),W-90,y)}
+    y+=h+6});
+  var parts=[],off=0,xr=[],enc=new TextEncoder(),n=pages.length;
+  function put(x){var b=typeof x==='string'?enc.encode(x):x;parts.push(b);off+=b.length}
+  function obj(id,d,bin){xr[id]=off;put(id+' 0 obj\n'+d);if(bin){put('\nstream\n');put(bin);put('\nendstream')}put('\nendobj\n')}
+  put('%PDF-1.4\n');obj(1,'<</Type/Catalog/Pages 2 0 R>>');
+  obj(2,'<</Type/Pages/Count '+n+'/Kids['+pages.map(function(p,i){return (3+i*3)+' 0 R'}).join(' ')+']>>');
+  pages.forEach(function(p,i){var a=3+i*3,bin=atob(p.toDataURL('image/jpeg',.92).split(',')[1]),u=new Uint8Array(bin.length),c='q 595 0 0 842 0 0 cm /I Do Q';
+    for(var k=0;k<bin.length;k++)u[k]=bin.charCodeAt(k);
+    obj(a,'<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Resources<</XObject<</I '+(a+2)+' 0 R>>>>/Contents '+(a+1)+' 0 R>>');
+    obj(a+1,'<</Length '+c.length+'>>',enc.encode(c));
+    obj(a+2,'<</Type/XObject/Subtype/Image/Width '+W+'/Height '+H+'/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length '+u.length+'>>',u)});
+  var x=off,size=3+n*3;put('xref\n0 '+size+'\n0000000000 65535 f \n');
+  for(var j=1;j<size;j++)put(('000000000'+xr[j]).slice(-10)+' 00000 n \n');
+  put('trailer\n<</Size '+size+'/Root 1 0 R>>\nstartxref\n'+x+'\n%%EOF');
+  return new Blob(parts,{type:'application/pdf'})}
+function shareBal(){
+  var txt=balText(),blob=stmtPdf(txt),fn='HappyClub-Statement-'+today().slice(0,7)+'.pdf';
+  function save(){var u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=fn;document.body.appendChild(a);a.click();setTimeout(function(){document.body.removeChild(a);URL.revokeObjectURL(u)},3000)}
+  pshOpen('PDF Ready',[
+    ['WhatsApp',function(){var f=null;try{f=new File([blob],fn,{type:'application/pdf'})}catch(e){}
+      if(f&&navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f],title:'Happy Club Statement'}).catch(function(){});
+      else{save();say('PDF saved. Attach it in WhatsApp.')}}],
+    ['PDF Save',save],['Close',null]])}
 function pshOpen(title,items){
   pshClose();
   var w=document.createElement('div');w.id='psh';
@@ -492,7 +577,7 @@ function pshClose(){var w=$('psh');if(w)w.parentNode.removeChild(w)}
 function shareAlerts(){
   var txt='🤝 Happy Club Society\n'+alertList().map(function(x){return (x.neu?'🔵 ':x.ok?'🟢 ':'🔴 ')+x.t}).join('\n');
   if(navigator.share){navigator.share({text:txt}).catch(function(){})}
-  else window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank')}
+  else openWA('?text='+encodeURIComponent(txt))}
 
 var TILES=[['month','Today','🗓️','#2456c7'],['dash','Summary','📊','#8b5cf6'],['hist','History','📒','#d9a406'],['pass','Passbook','📖','#e5484d'],['loan','Loans','💰','#f59e0b'],['diwali','Diwali Report','🪔','#f97316'],['pay','Diwali Payout','💸','#16a34a'],['mem','Members','👥','#0ea5e9'],['set','Settings','⚙️','#64748b']];
 var TITLES={month:'Today',dash:'Summary',loan:'Loans',mem:'Members',set:'Settings',bak:'Backup',hist:'History',pass:'Passbook',diwali:'Diwali Report',pay:'Diwali Payout'};
@@ -518,7 +603,7 @@ function vHome(){
   '<div class="box"><div class="tiles">'+TILES.map(function(t){
     return '<button class="t" style="--c:'+t[3]+'" onclick="go(\''+t[0]+'\')"><span>'+t[2]+'</span>'+t[1]+'</button>'}).join('')+'</div></div>'}
 
-function wa(ph,t){var n=(ph||'').replace(/\D/g,'');if(n.length===10)n='91'+n;window.open('https://wa.me/'+n+'?text='+encodeURIComponent(t),'_blank')}
+function wa(ph,t){var n=(ph||'').replace(/\D/g,'');if(n.length===10)n='91'+n;openWA(n+'?text='+encodeURIComponent(t))}
 function mById(id){return S.members.filter(function(x){return x.id===id})[0]}
 function remind(id){var m=mById(id);if(!m)return;var d=due(id,cm);
   wa(m.ph,'Hello '+m.name+', your Happy Club Society payment for '+mlabel(cm)+' is pending: '+inr(d.total)+' (Deposit '+inr(d.dep)+(d.prin?' + Loan '+inr(d.prin)+' + Interest '+inr(d.int):'')+'). Please pay by the 5th. Thank you 🙏')}
@@ -596,7 +681,7 @@ function vDash(){
   tv=Math.max(bal,0)+out,pc=tv?Math.round(out/tv*100):0,
   fromOb=Math.min(lent,Math.max(ob0,0)),fromPaid=lent-fromOb,paidTot=dep+prin+int,paidNet=paidTot-fromPaid,obNet=ob0-fromOb;
   return '<div style="display:flex;align-items:center;gap:10px;margin:18px 0 8px"><i style="width:5px;height:36px;border-radius:3px;background:#4a7be8;flex:none"></i><div><div style="font-size:17px;font-weight:800;color:var(--tx);line-height:1.2">Society Fund</div><div style="font-size:12px;color:var(--mu);margin-top:2px">Money in society account now</div></div></div>'+
-  '<div class="grid">'+'<div class="stat tint-b" style="grid-column:1/-1;padding:14px 16px;color:var(--tx)"><span style="color:var(--mu);font-size:13px;font-weight:600"><span style="font-size:18px;font-weight:800;color:var(--tx)">Total in Bank Account</span><br>(Available Balance + Total Collected)</span><b style="font-size:28px;margin-top:2px;color:var(--tx)">'+ninr('#d64545',paidNet+obNet+biC)+'</b></div>'+'</div>'+
+  '<div class="grid">'+'<div class="stat tint-b" style="grid-column:1/-1;padding:14px 16px;color:var(--tx)"><span style="color:var(--mu);font-size:13px;font-weight:600"><span style="font-size:18px;font-weight:800;color:var(--tx)">Total in Bank Account</span><br>(Available Balance + Total Collected)</span><b style="font-size:28px;margin-top:2px;color:var(--tx)">'+ninr('#d64545',paidNet+obNet+biC)+'</b><button class="b" style="width:100%;margin-top:10px" onclick="shareBal(this)">📄 Statement PDF</button></div>'+'</div>'+
   '<div style="display:flex;align-items:center;gap:10px;margin:18px 0 8px"><i style="width:5px;height:36px;border-radius:3px;background:#d89a1d;flex:none"></i><div><div style="font-size:17px;font-weight:800;color:var(--tx);line-height:1.2">Starting Balance</div><div style="font-size:12px;color:var(--mu);margin-top:2px">Money carried forward after Diwali '+cycY()+'</div></div></div>'+
   '<div class="grid">'+'<div class="stat tint-a" style="grid-column:1/-1;color:var(--tx);min-width:0;padding:14px 16px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span style="color:var(--tx);font-size:16px;font-weight:700">Opening Balance '+cycY()+'</span><b style="display:inline;font-size:22px;color:var(--tx)">'+ninr('#b00020',ob0)+'</b></div><div style="margin-top:6px;padding-top:6px;border-top:1px solid var(--bd)"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:15px"><span style="color:var(--mu);font-size:15px;font-weight:600">Loan Amount</span><b style="display:inline;font-size:16px;color:var(--mu)">'+inr(lent)+'</b></div><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:15px;margin-top:4px"><span style="color:var(--pr);font-size:15px;font-weight:700">Available Balance</span><b style="display:inline;font-size:16px;color:var(--pr)">'+ninr('#c4001d',obNet)+'</b></div>'+(fromPaid>0?'<div style="font-size:12px;margin-top:4px;color:var(--mu)">Balance used up. Remaining '+inr(fromPaid)+' deducted from Total Collected.</div>':'')+'</div></div>'+'</div>'+
   '<div style="display:flex;align-items:center;gap:10px;margin:18px 0 8px"><i style="width:5px;height:36px;border-radius:3px;background:#0e6b5c;flex:none"></i><div><div style="font-size:17px;font-weight:800;color:var(--tx);line-height:1.2">Collected This Year</div><div style="font-size:12px;color:var(--mu);margin-top:2px">Received Since November '+cycY()+'</div></div></div>'+
@@ -672,9 +757,11 @@ var BKT=0;
 function bkDiff(){var v=$('bkb').value,o=$('bkr');if(v===''){o.innerHTML='';return}var d=Math.round((+v-BKT)*100)/100;
   o.innerHTML=d===0?'<div class="ok" style="margin-top:8px;font-weight:700">✔ App and bank match.</div>':'<div style="margin-top:8px">App: <b>'+inr(BKT)+'</b> · Bank: <b>'+inr(+v)+'</b><br>Difference: <b class="'+(d>0?'ok':'bad')+'">'+(d>0?'+':'−')+inr(Math.abs(d))+'</b> <span class="mu" style="font-size:12px">('+(d>0?'bank has more':'bank has less')+')</span></div><button class="b" style="width:100%;margin-top:8px" onclick="addBiDiff('+d+')">Add this difference to app</button>'}
 function addBiDiff(d){ask('Add '+(d>0?'+':'−')+inr(Math.abs(d))+' as bank adjustment? App balance will match the bank.',function(){S.bi=S.bi||[];S.bi.push({id:'b'+Date.now(),date:today(),amt:d,note:'Bank adjustment'});save();render()})}
+var biOpen=false;
+function biToggle(h){biOpen=!biOpen;h.nextElementSibling.style.display=biOpen?'block':'none';h.querySelector('[data-a]').textContent=biOpen?'▲':'▼'}
 function biCard(tot){BKT=tot;var L=(S.bi||[]).slice().sort(function(a,b){return a.date<b.date?1:-1}),adm=isAdmin();
-  return '<div style="display:flex;align-items:center;gap:10px;margin:18px 0 8px"><i style="width:5px;height:36px;border-radius:3px;background:#16a34a;flex:none"></i><div><div style="font-size:17px;font-weight:800;color:var(--tx);line-height:1.2">Bank Interest</div><div style="font-size:12px;color:var(--mu);margin-top:2px">Bank interest, charges and balance match</div></div></div>'+
-  '<div class="card">'+(adm?'<div class="g2s"><div><label>Amount (₹) <span class="mu" style="font-size:11px">(charges: −)</span></label><input id="bia" type="number" inputmode="decimal"></div><div><label>Date</label><input id="bid" type="date" value="'+today()+'"></div></div><label>Note</label><input id="bin" type="text" placeholder="e.g. Dec interest"><button class="b" style="width:100%;margin-top:8px" onclick="addBi()">+ Add Interest / Charge</button><div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--bd)"><label>Match with bank: actual bank balance (₹)</label><input id="bkb" type="number" inputmode="decimal" oninput="bkDiff()"><div id="bkr"></div></div>':'')+
+  return '<div role="button" tabindex="0" onclick="biToggle(this)" style="cursor:pointer;display:flex;align-items:center;gap:10px;margin:18px 0 8px"><i style="width:5px;height:36px;border-radius:3px;background:#16a34a;flex:none"></i><div><div style="font-size:17px;font-weight:800;color:var(--tx);line-height:1.2;display:flex;align-items:center;gap:8px">Bank Interest<span data-a style="width:22px;height:22px;box-sizing:border-box;border-radius:50%;border:1.5px solid #e8590c;color:#e8590c;font-size:10px;line-height:1;display:inline-flex;align-items:center;justify-content:center;flex:none">'+(biOpen?'▲':'▼')+'</span></div><div style="font-size:12px;color:var(--mu);margin-top:2px">Bank interest, charges and balance match</div></div></div>'+
+  '<div class="card" style="display:'+(biOpen?'block':'none')+'">'+(adm?'<div class="g2s"><div><label>Amount (₹) <span class="mu" style="font-size:11px">(charges: −)</span></label><input id="bia" type="number" inputmode="decimal"></div><div><label>Date</label><input id="bid" type="date" value="'+today()+'"></div></div><label>Note</label><input id="bin" type="text" placeholder="e.g. Dec interest"><button class="b" style="width:100%;margin-top:8px" onclick="addBi()">+ Add Interest / Charge</button><div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--bd)"><label>Match with bank: actual bank balance (₹)</label><input id="bkb" type="number" inputmode="decimal" oninput="bkDiff()"><div id="bkr"></div></div>':'')+
   (L.length?L.map(function(x){return '<div class="row" style="padding:8px 0;border-top:1px solid var(--bd)"><span><b class="'+(x.amt>0?'ok':'bad')+'">'+(x.amt>0?'+':'−')+inr(Math.abs(x.amt))+'</b><br><span class="mu" style="font-size:12px">'+esc(x.note)+' · '+x.date.split('-').reverse().join('-')+'</span></span>'+(adm?'<button class="b r" style="min-height:36px;padding:0 12px" onclick="delBi(\''+x.id+'\')">🗑</button>':'')+'</div>'}).join(''):'<div class="mu" style="margin-top:6px">No bank interest added yet.</div>')+'</div>'}
 function loanInCyc(l){return String(l.date||l.start).slice(0,7)>=cycStart()}
 function openBal(){var c=cycStart(),b=+S.ob||0,k,id,p;if(!c)return b;
@@ -849,13 +936,13 @@ function vLoan(){
   var list=S.loans.map(function(l){var o=outst(l,'9999-12'),i1=Math.round(l.amount*S.rate/100),np=0;
     for(var k in S.pay){var p=S.pay[k][l.mid];if(p&&p.lid===l.id)np++}
     var bar=o>0?'background:rgba(230,60,60,.14);border:1px solid rgba(230,60,60,.45)':'background:rgba(26,155,87,.14);border:1px solid rgba(26,155,87,.45)';
-    return '<div class="card" style="background:'+mcol(l.mid)+'"><div class="row"><b style="font-size:17px">'+esc(name(l.mid))+'</b><span style="display:flex;align-items:center;gap:6px"><b>Loan '+inr(l.amount)+'</b>'+(isAdmin()&&o>0?'<button class="b o" aria-label="Edit" style="min-height:0;height:24px;padding:0 6px;margin:0;font-size:11px" onclick="editLoan(\''+l.mid+'\')">\u270f\ufe0f</button>':'')+'</span></div>'+
+    return '<div class="card" style="background:'+mcol(l.mid)+'"><div class="row"><b style="font-size:17px">'+esc(name(l.mid))+'</b><span style="display:flex;align-items:center;gap:6px"><b>Loan '+inr(l.amount)+'</b><button class="b o" aria-label="Share" style="min-height:0;height:24px;padding:0 6px;margin:0;font-size:11px" onclick="shareLoan(this)">📤</button>'+(isAdmin()&&o>0?'<button class="b o" aria-label="Edit" style="min-height:0;height:24px;padding:0 6px;margin:0;font-size:11px" onclick="editLoan(\''+l.mid+'\')">\u270f\ufe0f</button>':'')+'</span></div>'+
     '<div class="mu" style="margin-top:4px">'+(l.date?'Loan date: '+l.date.split('-').reverse().join('-')+' \u00b7 ':'')+'Starts '+mlabel(l.start)+'</div>'+
     '<div class="mu">Paid '+np+' \u00b7 Installment '+inr(S.dep+l.emi+i1)+' ('+inr(S.dep)+'+'+inr(l.emi)+'+'+inr(i1)+')</div>'+
     '<div class="ro" style="margin:8px 0 0;justify-content:space-between;'+bar+'">Paid '+inr(l.amount-o)+'<span>Pending '+inr(o)+'</span></div></div>'}).join('');
   var bm={};S.loans.forEach(function(l){var b=bm[l.mid]=bm[l.mid]||{mid:l.mid,tot:0,out:0,n:0};b.tot+=l.amount;b.out+=outst(l,'9999-12');b.n++});
   var mlist=Object.keys(bm).map(function(k){return bm[k]}).sort(function(a,b){return (b.out>0)-(a.out>0)||name(a.mid).localeCompare(name(b.mid))}).map(function(b){
-    return '<div class="card" style="padding:10px 12px;margin-bottom:8px;background:'+mcol(b.mid)+'"><div style="display:flex;align-items:center;gap:8px"><b style="flex:1">'+esc(name(b.mid))+'</b><span class="'+(b.out>0?'bad':'ok')+'" style="font-size:14px;font-weight:700">'+(b.out>0?'Pending '+inr(b.out):'Closed')+'</span>'+(isAdmin()&&b.out>0?'<button class="b o" aria-label="Edit" style="min-height:0;height:24px;padding:0 6px;margin:0;font-size:11px" onclick="editLoan(\''+b.mid+'\')">✏️</button>':'')+'</div><div class="mu" style="font-size:13px">Loan '+inr(b.tot)+(b.n>1?' ('+b.n+' loan)':'')+' · Paid '+inr(b.tot-b.out)+'</div></div>'}).join('');
+    return '<div class="card" style="padding:10px 12px;margin-bottom:8px;background:'+mcol(b.mid)+'"><div style="display:flex;align-items:center;gap:8px"><b style="flex:1">'+esc(name(b.mid))+'</b><span class="'+(b.out>0?'bad':'ok')+'" style="font-size:14px;font-weight:700">'+(b.out>0?'Pending '+inr(b.out):'Closed')+'</span><button class="b o" aria-label="Share" style="min-height:0;height:24px;padding:0 6px;margin:0;font-size:11px" onclick="shareLoan(this)">📤</button>'+(isAdmin()&&b.out>0?'<button class="b o" aria-label="Edit" style="min-height:0;height:24px;padding:0 6px;margin:0;font-size:11px" onclick="editLoan(\''+b.mid+'\')">✏️</button>':'')+'</div><div class="mu" style="font-size:13px">Loan '+inr(b.tot)+(b.n>1?' ('+b.n+' loan)':'')+' · Paid '+inr(b.tot-b.out)+'</div></div>'}).join('');
   var tabs='<div class="row" style="justify-content:flex-start;margin-bottom:14px"><button class="b'+(showLF?'':' o')+'" style="flex:1" onclick="showLF=true;lmem=false;render()">'+(isAdmin()?'Add New Loan':'Apply for Loan')+'</button><button class="b'+(lmem&&!showLF?'':' o')+'" style="flex:1" onclick="showLF=false;lmem=!lmem;render()">Loan Members</button></div>';
   var me=''; try{var un=String(AU.currentUser.email).split('@')[0];S.members.forEach(function(m){if(loginId(m.name)===un)me=m.id})}catch(e){}
   var opts2=S.members.filter(function(m){return !me||m.id===me}).map(function(m){return '<option value="'+m.id+'"'+(m.id===me?' selected':'')+'>'+esc(m.name)+'</option>'}).join('');
