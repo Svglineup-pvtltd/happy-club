@@ -145,7 +145,7 @@ body.view [onclick^="togglePay"],body.view [onclick^="markAll"],body.view [oncli
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
 <script>
-var KEY='happy_club_v1',TKEY='happy_club_theme',tab='home',cm=today().slice(0,7),delId=null,delL=null,editId=null,selId=null,q='',fl='all',pb=null,showLF=false,lmem=false,payCards=[],dwOpen={},ptile=null;
+var KEY='happy_club_v1',TKEY='happy_club_theme',tab='home',cm=payMonth(),delId=null,delL=null,editId=null,selId=null,q='',fl='all',pb=null,showLF=false,lmem=false,payCards=[],dwOpen={},ptile=null;
 var S={members:[],loans:[],pay:{},gone:{},rate:0.5,dep:2000,dw:20000,ob:0,dwp:{},dwc:[],bi:[]};
 try{var raw=localStorage.getItem(KEY);if(raw)S=Object.assign(S,JSON.parse(raw))}catch(e){}
 var THEMES=['teal','blue','purple','orange','dark'];
@@ -316,6 +316,7 @@ function say(m){dlgOpen(m,[{t:'OK'}])}
 function ask(m,yes){dlgOpen(m,[{t:'No',o:1},{t:'Yes',f:yes}])}
 function p2(n){return(n<10?'0':'')+n}
 function nextM(d){if(!d)return cm;var p=d.split('-'),y=+p[0],m=+p[1]+1;if(m>12){m=1;y++}return y+'-'+p2(m)}
+function payMonth(d){d=d||new Date();var x=new Date(d.getFullYear(),d.getMonth()+(d.getDate()>=28?1:0),1);return x.getFullYear()+'-'+p2(x.getMonth()+1)}
 function today(){var d=new Date();return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())}
 var NCOL=['#c0392b','#1f6fb2','#8e44ad','#d35400','#16875a','#b8860b','#c2185b','#00838f','#5d4037','#6a1b9a','#2e7d32','#ad1457','#0277bd','#ef6c00','#455a64'];
 function ncol(id){var i=0;for(var j=0;j<S.members.length;j++)if(S.members[j].id===id){i=j;break}return NCOL[i%NCOL.length]}
@@ -332,7 +333,7 @@ function due(mid,m){
   d.total=d.dep+d.prin+d.int;return d}
 function settleLoan(id){
   var l=S.loans.filter(function(x){return x.id===id})[0];if(!l)return;
-  var o=outst(l,'9999-12'),m=today().slice(0,7),r=(S.pay[m]||{})[l.mid];if(o<=0)return;
+  var o=outst(l,'9999-12'),m=payMonth(),r=(S.pay[m]||{})[l.mid];if(o<=0)return;
   if(r&&r.prin>0&&r.lid!==l.id)return say('Another loan installment is already paid this month. Settle this loan in full next month.');
   var dep=r?0:S.dep,i=!r&&l.start<=m?Math.round(l.amount*S.rate/100):0,t=dep+o+i;
   ask(name(l.mid)+': Collect '+inr(t)+' and close the loan? (Pending loan '+inr(o)+(dep?' + Monthly '+inr(dep):'')+(i?' + Interest '+inr(i):'')+')',function(){
@@ -394,12 +395,12 @@ function monthStats(m){
   return{col:col,pend:pend,pn:pn}}
 function openLoans(){var out=0,n=0;S.loans.forEach(function(l){var o=outst(l,'9999-12');if(o>0){out+=o;n++}});return{out:out,n:n}}
 function alertList(){
-  var now=new Date(),m=today().slice(0,7),st=monthStats(m),ol=openLoans(),a=[];
+  var now=new Date(),m=payMonth(),st=monthStats(m),ol=openLoans(),a=[];
   if(!S.members.length)return[{ok:false,t:'No members added yet'}];
   a.push({ok:true,t:mlabel(m)+' collected: '+inr(st.col)});
   if(st.pn.length)a.push({ok:false,t:mlabel(m)+' pending: '+inr(st.pend)+' ('+st.pn.length+(st.pn.length>1?' members)':' member)')});
   else a.push({ok:true,t:'All members have paid this month'});
-  if(now.getDate()>5&&st.pn.length)a.push({ok:false,t:'The 5th has passed. Pending: '+st.pn.join(', ')});
+  if(now.getDate()>5&&now.getDate()<28&&st.pn.length)a.push({ok:false,t:'The 5th has passed. Pending: '+st.pn.join(', ')});
   a.push({ok:true,neu:true,t:'Active loans outstanding: '+inr(ol.out)+(ol.n?' ('+ol.n+(ol.n>1?' loans)':' loan)'):'')});
   return a}
 
@@ -475,25 +476,15 @@ function payPdf(){
   var sub='Date: '+today().split('-').reverse().join('-')+'  |  Amounts in Rs.  |  Total to pay: Rs.'+pdfN(t.get)+'  |  Paid: Rs.'+pdfN(t.paid)+'  |  Pending: Rs.'+pdfN(t.get-t.paid);
   return mkTablePdf('Happy Club Society - Diwali Payout',sub,cols,rows,left.length?'Loan balance carried forward: '+left.join(', '):'')}
 function sharePage(){
-  var title=(TITLES[tab]||'Happy Club')+' - Happy Club Society';
-  var nav=['← Back','🏠 Home','← Members',(TITLES[tab]||'')];
-  var lines=($('v').innerText||'').split('\n').map(function(x){return x.trim()}).filter(function(x){return x&&nav.indexOf(x)<0});
-  var blob=(tab==='pay'&&S.members.length?payPdf():mkPdf(title,lines)),fn='HappyClub-'+(TITLES[tab]||'Home').replace(/\s+/g,'')+'.pdf';
-  pshOpen('PDF Ready',[
-    ['WhatsApp',function(){
-      var file=null;try{file=new File([blob],fn,{type:'application/pdf'})}catch(e){}
-      if(file&&navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:title}).catch(function(){})}
-      else openWA('?text='+encodeURIComponent('🤝 '+title+'\n'+lines.join('\n')))}],
-    ['PDF Save',function(){var u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=fn;document.body.appendChild(a);a.click();setTimeout(function(){document.body.removeChild(a);URL.revokeObjectURL(u)},3000)}],
-    ['Close',null]])}
-function shareLoan(el){
-  var c=el.closest('.card'),skip=[].map.call(c.querySelectorAll('button'),function(b){return b.innerText.trim()});
-  var txt='🤝 Happy Club Society - Loan Details\n'+c.innerText.split('\n').map(function(x){return x.trim()}).filter(function(x){return x&&skip.indexOf(x)<0}).join('\n');
-  var items=[['WhatsApp',function(){openWA('?text='+encodeURIComponent(txt))}]];
-  if(navigator.share)items.push(['Other Apps',function(){navigator.share({text:txt}).catch(function(){})}]);
-  items.push(['Close',null]);pshOpen('Share Loan',items)}
+  if(TITLES[tab]==='Summary'){shareBal();return}
+  if(TITLES[tab]==='Passbook'&&pb){shareDoc(passText(pb),'Passbook - '+name(pb)+'.pdf');return}
+  var h=TITLES[tab]||'Home',txt=pageText(h,$('v'));
+  if(tab==='pay')S.members.forEach(function(m){var d=dwRow(m),dd=Math.min(d.pd,S.dw);
+    txt+='\n\u0003\n\u0002'+m.name+'\u0002'+inr(d.get)+'\n\u0001Loan deducted '+inr(dd)+(d.left?' · Loan balance '+inr(d.left):'')+' · '+((S.dwp||{})[m.id]?'Paid '+S.dwp[m.id]:(d.get?'Not paid yet':'Nothing to pay'))});
+  shareDoc(txt,'Happy Club - '+h+'.pdf')}
+function shareLoan(el){var c=el.closest('.card'),n=c.querySelector('b').innerText.trim();shareDoc(pageText(n+' - Loan',c),'Loan - '+n+'.pdf')}
 function balText(){
-  var m=today().slice(0,7),y=+m.slice(0,4),n=+m.slice(5),pm=(n===1?(y-1)+'-12':y+'-'+p2(n-1)),c=cycStart()||'';
+  var m=payMonth(),y=+m.slice(0,4),n=+m.slice(5),pm=(n===1?(y-1)+'-12':y+'-'+p2(n-1)),c=cycStart()||'';
   function lm(l){return String(l.date||l.start).slice(0,7)}
   function bankAt(u){var b=openBal(),k,id,p;
     for(k in S.pay)if(k>=c&&k<=u)for(id in S.pay[k]){p=S.pay[k][id];b+=p.dep+p.prin+p.int}
@@ -518,54 +509,89 @@ function balText(){
     act.map(function(l){var o=Math.max(0,outst(l,'9999-12'));return '• '+name(l.mid)+': Loan '+inr(l.amount)+', Paid '+inr(l.amount-o)+', Pending '+inr(o)}),
     ['',st.pn.length?'⏳ Payment pending: '+st.pn.join(', '):(S.members.length?'✅ All members have paid':'')]).join('\n')}
 function stmtPdf(txt){
-  var W=1240,H=1754,pages=[],cv,g,y;
-  function rr(x,t,w,h,r,c){g.fillStyle=c;g.beginPath();if(g.roundRect)g.roundRect(x,t,w,h,r);else g.rect(x,t,w,h);g.fill()}
+  var W=1240,H=1754,pages=[],cv,g,y,G='#0b6b5d';
+  function box(x,t,w,h,c,r){g.fillStyle=c;g.beginPath();if(r&&g.roundRect)g.roundRect(x,t,w,h,r);else g.rect(x,t,w,h);g.fill()}
   function tx(s,x,t,size,bold,color,align,max){g.font=(bold?'bold ':'')+size+'px sans-serif';g.fillStyle=color;g.textAlign=align||'left';g.textBaseline='middle';if(max)g.fillText(s,x,t,max);else g.fillText(s,x,t)}
   function page(){cv=document.createElement('canvas');cv.width=W;cv.height=H;g=cv.getContext('2d');pages.push(cv);
-    g.fillStyle='#fff';g.fillRect(0,0,W,H);
-    var gr=g.createLinearGradient(0,0,W,260);gr.addColorStop(0,'#0c5c4e');gr.addColorStop(1,'#083d34');rr(0,-60,W,320,[0,0,48,48],gr);
-    g.font='bold 68px sans-serif';var nw=g.measureText('Happy Club Society').width;g.font='36px sans-serif';
-    var tw=Math.max(nw,g.measureText('Deposit, Loan & Interest Manager').width),x=(W-(170+40+tw))/2;
-    rr(x,45,170,170,36,'#fff');g.font='108px sans-serif';g.textAlign='center';g.textBaseline='alphabetic';g.fillStyle='#000';
-    var mt=g.measureText('🤝');g.fillText('🤝',x+85,130+((mt.actualBoundingBoxAscent||90)-(mt.actualBoundingBoxDescent||10))/2);
-    tx('Happy Club Society',x+210,102,68,true,'#fff');tx('Deposit, Loan & Interest Manager',x+210,170,36,false,'#d5e6e1');y=295}
-  function need(h){if(y+h>H-40){page();return true}return false}
-  var C,n=0,tableHead=false;
-  function head(t,c){need(150);y+=14;rr(60,y,W-120,70,16,c[0]);tx(t.replace(/:\s*$/,''),90,y+36,38,true,'#fff');y+=76;n=0}
-  function row(a,v,bold){if(need(66))n=0;rr(60,y,W-120,62,10,n++%2?'#fff':C[1]);tx(a,90,y+32,34,bold,'#15302b','left',760);tx(v,W-90,y+32,34,bold,'#15302b','right');y+=66}
-  function cols(c,color,bold){var x=[90,700,900,W-90];c.forEach(function(s,i){tx(s,x[i],y+32,32,bold,color,i?'right':'left',i?180:400)});y+=66}
-  page();C=['#0c5c4e','#eef6f3'];
+    box(0,0,W,H,'#fff');box(60,55,150,150,G,28);tx('🤝',135,134,92,false,'#000','center');
+    tx('Happy Club Society',245,108,64,true,G,'left',930);tx('Deposit, Loan & Interest Manager',245,170,34,false,'#5b6670');
+    box(60,235,W-120,6,G);y=265}
+  function need(h){if(y+h>H-110){page();return true}return false}
+  function line(){box(60,y,W-120,2,'#e5e9e8')}
+  function row(a,v,color){need(62);tx(a,70,y+31,34,false,'#4b5660','left',760);tx(v,W-70,y+31,34,true,color||'#111','right');y+=60;line();y+=2}
+  function band(a,v,bg,color){need(86);y+=8;box(60,y,W-120,70,bg);if(v===null)tx(a,W/2,y+36,36,true,color,'center',1080);else{tx(a,80,y+36,36,true,'#33403d','left',740);tx(v,W-80,y+36,40,true,color,'right')}y+=78}
+  function cols(c,color,bold){var x=[70,700,900,W-70];c.forEach(function(s,i){tx(s,x[i],y+31,32,bold||i>0,i===3&&!bold?'#c62f31':color,i?'right':'left',i?180:400)});y+=60;line();y+=2}
+  var loan=false,th=false;page();
   txt.split('\n').slice(1).forEach(function(raw){
     var emoji=/^[^A-Za-z0-9•\u0900-\u097F]/.test(raw),t=raw.replace(/^[^A-Za-z0-9•\u0900-\u097F]+/,'').trim(),m;
+    function para(x){g.font='32px sans-serif';var l='';x.split(' ').concat(null).forEach(function(w){var q=w===null?l:(l?l+' '+w:w);if(l&&(w===null||g.measureText(q).width>1080)){need(48);tx(l,70,y+25,32,false,'#4b5660','left',1100);y+=46;l=w}else l=q})}
+    if(raw==='\u0003'){y+=10;box(60,y,W-120,3,G);y+=10;return}
+    if(raw.charAt(0)==='\u0001'){para(raw.slice(1));return}
+    if(raw.charAt(0)==='\u0002'){var z=raw.slice(1).split('\u0002');if(z[0].length+z[1].length>52){para(z[0]);para(z[1])}else row(z[0],z[1],/pending/i.test(z[0]+z[1])&&!/₹0$/.test(z[1])?'#c62f31':'#111');return}
     if(!t)return;
-    var i=t.lastIndexOf(': ');
-    if(raw.indexOf('📅')===0){tx(t,W/2,y+30,48,true,'#0c5c4e','center');y+=66}
-    else if(raw.indexOf('🏦')===0){need(110);y+=14;rr(60,y,W-120,92,18,t.indexOf('this month')>0?'#0c5c4e':'#2456c7');tx(t.slice(0,i),90,y+47,40,true,'#fff','left',760);tx(t.slice(i+2),W-90,y+47,48,true,'#fff','right');y+=98}
-    else if(emoji){
-      C=raw.indexOf('💰')===0?['#178a48','#e9f6ee']:raw.indexOf('📤')===0?['#c96a08','#fff3e4']:raw.indexOf('📋')===0?['#b92d30','#fdeeee']:raw.indexOf('⏳')===0?['#b92d30','#fdeeee']:['#178a48','#e9f6ee'];
-      if(t.length>60){need(90);y+=14;g.font='bold 34px sans-serif';var l='';t.split(' ').concat(null).forEach(function(w){var q=w===null?l:(l?l+' '+w:w);if(l&&(w===null||g.measureText(q).width>1060)){need(56);rr(60,y,W-120,54,10,C[1]);tx(l,90,y+28,34,true,C[0]);y+=56;l=w}else l=q})}
-      else head(t,C);
-      tableHead=raw.indexOf('📋')===0}
+    if(raw.indexOf('📅')===0&&/ Report$/.test(t)){tx(t.replace(/ Report$/,'').toUpperCase(),W/2,y+50,46,true,'#111','center',1080);y+=100;return}
+    var i=t.lastIndexOf(': '),a=t.slice(0,i),v=t.slice(i+2);
+    if(raw.indexOf('📅')===0){var pb=/ - Passbook$/.test(t);
+      tx(pb?'PASSBOOK':'MONTHLY STATEMENT',W/2,y+50,46,true,'#111','center');y+=100;
+      box(60,y,W-120,90,'#e6f3f0');tx(t.replace(/ - Passbook$| Statement$/,''),W/2,y+46,48,true,G,'center',1080);y+=106}
+    else if(raw.indexOf('🏦')===0)band(a,v,'#e6f3f0',G);
+    else if(raw.indexOf('✅')===0&&i<0)band(t,null,'#e8f6ec','#15803d');
+    else if(raw.indexOf('⏳')===0){g.font='34px sans-serif';var l='';t.split(' ').concat(null).forEach(function(w){var q=w===null?l:(l?l+' '+w:w);if(l&&(w===null||g.measureText(q).width>1080)){need(52);tx(l,70,y+28,34,false,'#c62f31');y+=50;l=w}else l=q})}
+    else if(emoji){need(150);y+=18;box(60,y,W-120,3,G);y+=8;tx(t.replace(/:\s*(none)?$/,'').toUpperCase(),70,y+32,34,true,G,'left',800);
+      if(/: none$/.test(t))tx('None',W-70,y+32,34,true,'#111','right');y+=62;line();y+=2;th=raw.indexOf('📋')===0}
     else if(m=t.match(/^• (.*): Loan (\S+), Paid (\S+), Pending (\S+?)$/)){
-      if(need(132)||tableHead){rr(60,y,W-120,62,10,'#f3d6d6');cols(['Name','Loan','Paid','Pending'],'#15302b',true);tableHead=false;n=0}
-      rr(60,y,W-120,62,10,n++%2?'#fff':C[1]);cols([m[1],m[2].replace(/,$/,''),m[3].replace(/,$/,''),m[4]],'#15302b',false)}
-    else row(t.slice(0,i).replace(/^• /,''),t.slice(i+2),t.indexOf('Total')===0)});
+      if(need(124)||th){cols(['Name','Loan','Paid','Pending'],'#5b6670',true);th=false}
+      cols([m[1],m[2].replace(/,$/,''),m[3].replace(/,$/,''),m[4]],'#111',false)}
+    else row(a.replace(/^• /,''),v,/pending/i.test(a)&&v!=='Closed'&&v!=='₹0'?'#c62f31':/paid|collected|receive|deposit/i.test(a)||v==='Closed'?'#15803d':'#111')});
+  y+=55;tx('Happy Club Society',W/2,y,34,true,'#6b7280','center');
+  if(pages.length===1){var c2=document.createElement('canvas');c2.width=W;c2.height=Math.min(H,Math.round(y+60));c2.getContext('2d').drawImage(cv,0,0);pages[0]=c2}
   var parts=[],off=0,xr=[],enc=new TextEncoder(),n=pages.length;
   function put(x){var b=typeof x==='string'?enc.encode(x):x;parts.push(b);off+=b.length}
   function obj(id,d,bin){xr[id]=off;put(id+' 0 obj\n'+d);if(bin){put('\nstream\n');put(bin);put('\nendstream')}put('\nendobj\n')}
   put('%PDF-1.4\n');obj(1,'<</Type/Catalog/Pages 2 0 R>>');
   obj(2,'<</Type/Pages/Count '+n+'/Kids['+pages.map(function(p,i){return (3+i*3)+' 0 R'}).join(' ')+']>>');
-  pages.forEach(function(p,i){var a=3+i*3,bin=atob(p.toDataURL('image/jpeg',.92).split(',')[1]),u=new Uint8Array(bin.length),c='q 595 0 0 842 0 0 cm /I Do Q';
+  pages.forEach(function(p,i){var a=3+i*3,bin=atob(p.toDataURL('image/jpeg',.92).split(',')[1]),u=new Uint8Array(bin.length),ph=Math.round(595*p.height/W),c='q 595 0 0 '+ph+' 0 0 cm /I Do Q';
     for(var k=0;k<bin.length;k++)u[k]=bin.charCodeAt(k);
-    obj(a,'<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Resources<</XObject<</I '+(a+2)+' 0 R>>>>/Contents '+(a+1)+' 0 R>>');
+    obj(a,'<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 '+ph+']/Resources<</XObject<</I '+(a+2)+' 0 R>>>>/Contents '+(a+1)+' 0 R>>');
     obj(a+1,'<</Length '+c.length+'>>',enc.encode(c));
-    obj(a+2,'<</Type/XObject/Subtype/Image/Width '+W+'/Height '+H+'/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length '+u.length+'>>',u)});
+    obj(a+2,'<</Type/XObject/Subtype/Image/Width '+W+'/Height '+p.height+'/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length '+u.length+'>>',u)});
   var x=off,size=3+n*3;put('xref\n0 '+size+'\n0000000000 65535 f \n');
   for(var j=1;j<size;j++)put(('000000000'+xr[j]).slice(-10)+' 00000 n \n');
   put('trailer\n<</Size '+size+'/Root 1 0 R>>\nstartxref\n'+x+'\n%%EOF');
   return new Blob(parts,{type:'application/pdf'})}
-function shareBal(){
-  var txt=balText(),blob=stmtPdf(txt),fn='HappyClub-Statement-'+today().slice(0,7)+'.pdf';
+function passText(id){
+  var mb=S.members.filter(function(m){return m.id===id})[0],dep=0,prin=0,int=0,
+    ks=Object.keys(S.pay).sort().filter(function(k){return S.pay[k][id]}),
+    mon=ks.map(function(k){var p=S.pay[k][id];dep+=p.dep;prin+=p.prin;int+=p.int;return mlabel(k)+(p.date?' ('+p.date+')':'')+': '+inr(p.total)});
+  var t=['Happy Club Society','📅 '+name(id)+' - Passbook','🏦 Total paid: '+inr(dep+prin+int),
+    '💰 Payment summary','Total deposit: '+inr(dep),'Loan principal paid: '+inr(prin),'Interest paid: '+inr(int)];
+  S.loans.filter(function(l){return l.mid===id&&(loanInCyc(l)||outst(l,'9999-12')>0)}).forEach(function(l){
+    var o=Math.max(0,outst(l,'9999-12'));
+    t.push('📤 Loan of '+inr(l.amount),'Start month: '+mlabel(l.start),'Total installments: '+Math.ceil(l.amount/l.emi),
+      'Monthly payable: '+inr(S.dep+l.emi+Math.round(l.amount*S.rate/100)),'Loan paid: '+inr(l.amount-o),'Loan pending: '+(o>0?inr(o):'Closed'))});
+  t.push('🗓️ Monthly record');if(mon.length)t=t.concat(mon);else t.push('Payments: none yet');
+  var d=mb?dwRow(mb):null;
+  if(d){t.push('🪔 Diwali payout','Payout to receive: '+inr(d.get));if(d.left)t.push('Loan balance carried forward: '+inr(d.left))}
+  return t.join('\n')}
+function pageText(title,root){
+  var out=['x','📅 '+title+' Report'];
+  function clean(x){return x.replace(/[\u2190-\u21ff\u2600-\u27bf\u25a0-\u25ff\ufe0f]|[\ud800-\udbff][\udc00-\udfff]/g,'').trim()}
+  function lines(e){var skip=[].map.call(e.querySelectorAll('button'),function(b){return clean(b.innerText)});return (e.innerText||'').split(/[\n\t]+/).map(clean).filter(function(x){return x&&skip.indexOf(x)<0})}
+  function plain(x){if(x)out.push('\u0001'+x)}
+  function walk(e){
+    if(e.nodeType===3){plain(clean(e.textContent));return}
+    if(e.nodeType!==1||/^(BUTTON|INPUT|SELECT|TEXTAREA|LABEL|SCRIPT|STYLE)$/.test(e.tagName)||e.classList.contains('back')||getComputedStyle(e).display==='none')return;
+    var l=lines(e);if(!l.length)return;
+    if(/^(H[1-4]|SUMMARY)$/.test(e.tagName)){out.push('🗓️ '+l.join(' '));return}
+    if(e.classList.contains('card'))out.push('\u0003');
+    var simple=!e.querySelector('.card,h1,h2,h3,h4,summary,input,select');
+    if(simple&&l.length===2){out.push('\u0002'+l[0]+'\u0002'+l[1]);return}
+    if(simple&&l.length===1){plain(l[0]);return}
+    [].forEach.call(e.childNodes,walk)}
+  walk(root);return out.join('\n')}
+function shareBal(){shareDoc(balText(),'Happy Club Society - '+mlabel(payMonth())+'.pdf')}
+function shareDoc(txt,fn){
+  var blob=stmtPdf(txt);
   function save(){var u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=fn;document.body.appendChild(a);a.click();setTimeout(function(){document.body.removeChild(a);URL.revokeObjectURL(u)},3000)}
   pshOpen('PDF Ready',[
     ['WhatsApp',function(){var f=null;try{f=new File([blob],fn,{type:'application/pdf'})}catch(e){}
@@ -599,13 +625,18 @@ function render(){
   $('v').innerHTML=back+body;
   if(view)['ob','dw','cd','cr'].forEach(function(i){if($(i))$(i).readOnly=true});loanHint()}
 
+function paidLine(m){
+  var d=new Date().getDate();if(d>5&&d<28)return '';
+  var n=S.members.filter(function(x){return (S.pay[m]||{})[x.id]}).map(function(x){return x.name});
+  return '<div class="st3n" style="color:var(--ok)!important">✔ Paid ('+n.length+'/'+S.members.length+'): '+(n.length?esc(n.join(', ')):'abhi koi nahi')+'</div>'}
+
 function vHome(){
   var lb=(AU&&AU.currentUser)?'':'<div class="box" style="display:flex;align-items:center;justify-content:space-between;gap:10px"><span class="mu">Not logged in. Log in to see live data.</span><button class="b" style="min-height:40px;padding:0 18px;border-radius:99px" onclick="showLogin(true)">🔑 Login</button></div>';
-  var m=today().slice(0,7),st=monthStats(m),ol=openLoans(),al;
+  var m=payMonth(),st=monthStats(m),ol=openLoans(),al;
   function cell(k,t,v,c){return '<div><i>'+k+'</i><span>'+t+'</span><b'+(c?' style="color:var(--'+c+')"':'')+'>'+inr(v)+'</b></div>'}
   if(!S.members.length)al='<div class="st3n">No members added yet</div>';
   else al='<div class="st3">'+cell('💰',mlabel(m).split(' ')[0]+' collected',st.col)+cell('⏳','Pending',st.pend,st.pn.length?'bad':'ok')+cell('🏦','Loan due',ol.out)+'</div>'+
-    (st.pn.length?'<div class="st3n">'+(new Date().getDate()>5?'The 5th has passed. ':'')+'Pending: '+esc(st.pn.join(', '))+'</div>':'');
+    paidLine(m);
   return lb+reqBox()+pcBox()+'<div class="nb">'+al+'</div>'+
   '<div class="box"><div class="tiles">'+TILES.map(function(t){
     return '<button class="t" style="--c:'+t[3]+'" onclick="go(\''+t[0]+'\')"><span>'+t[2]+'</span>'+t[1]+'</button>'}).join('')+'</div></div>'}
@@ -658,7 +689,7 @@ function vMonth(){
   function sec(ic,t,sub,acc,tl,tv,b){return '<div class="card" onclick="cardTap()" style="cursor:pointer;padding:10px;margin-bottom:8px;border-left:5px solid '+acc+'"><div style="font-size:14px;font-weight:800;color:var(--tx)">'+ic+' '+t+' <span style="font-weight:600;font-size:12px;color:var(--mu)">· '+sub+'</span></div>'+
     '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0;padding:6px 10px;border:1.5px dashed var(--bd);border-radius:12px"><span style="font-size:13px;color:var(--mu);font-weight:600">'+tl+'</span><b class="ok" style="font-size:20px">'+tv+'</b></div>'+
     '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px">'+b+'</div></div>'}
-  return '<div class="mo"><label>Month (pay 1st–5th)</label><select onchange="cm=this.value||cm;render()">'+mopts+'</select>'+
+  return '<div class="mo"><label>Month</label><select onchange="cm=this.value||cm;render()">'+mopts+'</select>'+
   sec(bd1,'Monthly',mlab,'#2a6fc4','Total Deposit',inr(tdep),bx('Month Amt.',inr(S.dep),'var(--ok)')+bx('Loan Install.',inr(tprin),'#c47a10')+bx('Interest',inr(tint),'var(--ok)'))+
   sec(bd2,'Yearly','Since November '+cycY(),'#0e8a77','Year Total',inr(ydep+yprin+yint),bx('Year Deposit',inr(ydep),'var(--ok)')+bx('Year Install.',inr(yprin),'#c47a10')+bx('Year Interest',inr(yint),'var(--ok)'))+
   '<div class="chips" id="mch" style="scroll-margin-top:8px">'+chips+(st.pn.length?'<button class="chip mk" onclick="markAll()">✔ Mark All</button><button class="chip w" onclick="remindAll()">📲 Remind</button>':'')+'</div><div id="ml">'+mList()+'</div></div>'}
