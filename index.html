@@ -571,7 +571,7 @@ function passText(id){
       'Monthly payable: '+inr(S.dep+l.emi+Math.round(l.amount*S.rate/100)),'Loan paid: '+inr(l.amount-o),'Loan pending: '+(o>0?inr(o):'Closed'))});
   t.push('🗓️ Monthly record');if(mon.length)t=t.concat(mon);else t.push('Payments: none yet');
   var d=mb?dwRow(mb):null;
-  if(d){t.push('🪔 Diwali payout','Payout to receive: '+inr(d.get));if(d.left)t.push('Loan balance carried forward: '+inr(d.left))}
+  if(d){t.push('🪔 Diwali '+(cycY()+1)+' payout','Payout to receive: '+inr(d.get));if(d.left)t.push('Loan balance carried forward: '+inr(d.left))}
   return t.join('\n')}
 function pageText(title,root){
   var out=['x','📅 '+title+' Report'];
@@ -775,7 +775,7 @@ function vPass(){
     dl('Status',dg?'✔ Paid '+dg:(dr.get?'Not paid yet':'Nothing to pay'),dg?'ok':(dr.get?'bad':''))+'</div>':'',
   dhist=(S.dwc||[]).slice().reverse().map(function(c){var r=c.rows.filter(function(x){return x.mid===id})[0];if(!r)return '';
     return '<div class="card"><div class="row"><b>Diwali '+c.date.slice(0,4)+'</b><span class="tot ok">'+inr(r.get)+'</span></div><div class="mu">'+(r.ded?'Loan deducted '+inr(r.ded)+(r.left?' · remaining '+inr(r.left):'')+' · ':'')+(r.paid?'Paid '+r.paid:'Closed '+pdfD(c.date))+'</div></div>'}).join(''),
-  dwp='<details class="dd card pbd" ontoggle="pbTog(this)" style="margin-top:10px">'+pbh('Diwali Payout',dr?(dg?'✔ Paid':inr(dr.get)+' to receive'):'')+'<div style="margin-top:10px">'+dcur+dhist+'</div></details>';
+  dwp='<details class="dd card pbd" ontoggle="pbTog(this)" style="margin-top:10px">'+pbh('Diwali '+(cycY()+1)+' Payout',dr?(dg?'✔ Paid':inr(dr.get)+' to receive'):'')+'<div style="margin-top:10px">'+dcur+dhist+'</div></details>';
   return '<h2 style="margin-top:0">'+esc(name(id))+'</h2>'+
   '<div class="grid">'+box('All Total Paid',inr(dep+prin+int),'ok')+box('Total Deposit',inr(dep))+
   box('Loan Amount',inr(lamt))+box('Loan Principal Paid',inr(prin))+
