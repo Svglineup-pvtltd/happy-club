@@ -212,12 +212,12 @@ function pushSave(){return navigator.serviceWorker.register('firebase-messaging-
   if(!t)throw 0;var by=String(AU.currentUser.email).split('@')[0];
   return DB.collection('fcmTokens').doc(t).set({t:t,by:by,ts:Date.now()})})}
 function enablePush(){
-  if(!(AU&&AU.currentUser&&DB))return say('Pehle login karein.');
-  if(!pushOk())return say('Is phone/browser par notification support nahi hai. iPhone par pehle app ko Home Screen par add karein.');
-  if(!pushReady())return say('Push setup adhoora hai: admin ko VAPID key daalni baaki hai.');
+  if(!(AU&&AU.currentUser&&DB))return say('Please log in first.');
+  if(!pushOk())return say('Notifications are not supported on this phone/browser. On iPhone, first add the app to the Home Screen.');
+  if(!pushReady())return say('Push setup is incomplete: the admin still needs to add the VAPID key.');
   Notification.requestPermission().then(function(p){
-    if(p!=='granted')return say('Notification allow nahi hui. Phone Settings mein allow karein.');
-    return pushSave().then(function(){say('✅ Notification chalu ho gayi.')})}).catch(function(){say('Notification chalu nahi ho payi.')})}
+    if(p!=='granted')return say('Notifications were not allowed. Allow them in phone Settings.');
+    return pushSave().then(function(){say('✅ Notifications enabled.')})}).catch(function(){say('Could not enable notifications.')})}
 var WA_GROUP='https://chat.whatsapp.com/BMu02Mwvq3QKfJB1QOK1U2';
 function openWA(q){var web='https://wa.me/'+q;
   if(!/Android/i.test(navigator.userAgent)){window.open(web,'_blank');return}
@@ -358,7 +358,7 @@ function addMember(){
   if(S.members.length>=11)return say('The society already has 11 members.');
   S.members.push({id:'m'+Date.now(),name:n,ph:($('mp').value||'').replace(/\D/g,'')});sortM();save();render()}
 function delMember(id){var due0=pendOf(id);
-  if(due0){delId=null;render();return say(name(id)+' ka '+inr(due0)+' loan is pending. You can delete this member after the loan is fully paid.')}
+  if(due0){delId=null;render();return say(name(id)+' has a pending loan of '+inr(due0)+'. You can delete this member after the loan is fully paid.')}
   if(delId!==id){delId=id;render();return}
   S.gone[id]=name(id);S.members=S.members.filter(function(m){return m.id!==id});
   delId=null;selId=null;editId=null;save();render()}
@@ -376,7 +376,7 @@ function addLoan(){
   /* Alert for all members: a notice doc in loanReqs (already approved) fires every logged-in member's listener */
   var rid='r'+Date.now(),rq={id:rid,mid:mid,name:name(mid),amt:amt,ts:Date.now(),emi:emi,st:st,dt:dt};
   try{var by=String(AU.currentUser.email).split('@')[0];DB.collection('loanReqs').doc(rid).set({id:rid,mid:mid,name:rq.name,amt:amt,ts:rq.ts,by:by,s:'a',st:rq.ts,adm:1}).catch(function(){})}catch(e){}
-  dlgOpen('✅ Loan of '+inr(amt)+' added for '+esc(rq.name)+'. Sab members ko app mein alert chala gaya. Ab ise WhatsApp Group mein bhi bhejein. Button dabane par WhatsApp khulega, message pehle se likha hoga. Group chunkar Send dabayein.',[{t:'Baad mein',o:1},{t:'📲 Send on WhatsApp',f:function(){waGroup(loanMsg(rq))}}])}
+  dlgOpen('✅ Loan of '+inr(amt)+' added for '+esc(rq.name)+'. All members have been alerted in the app. Now send it to the WhatsApp Group too. Tap the button to open WhatsApp with the message ready, choose the group and tap Send.',[{t:'Later',o:1},{t:'📲 Send on WhatsApp',f:function(){waGroup(loanMsg(rq))}}])}
 function loanHint(){var i=$('la'),e=$('le'),x=$('li'),t=$('lt');if(!i||!e||!x||!t)return;var a=+i.value||0,k=a/10;e.value=k;var n=Math.round(a*S.rate/100);x.textContent=inr(n);t.textContent=inr(S.dep+k+n)}
 function delLoan(id){if(delL!==id){delL=id;render();return}
   S.loans=S.loans.filter(function(l){return l.id!==id});
@@ -613,13 +613,13 @@ function shareAlerts(){
   else openWA('?text='+encodeURIComponent(txt))}
 
 var TILES=[['month','Today','🗓️','#2456c7'],['dash','Summary','📊','#8b5cf6'],['hist','History','📒','#d9a406'],['pass','Passbook','📖','#e5484d'],['loan','Loans','💰','#f59e0b'],['diwali','Diwali Report','🪔','#f97316'],['pay','Diwali Payout','💸','#16a34a'],['mem','Members','👥','#0ea5e9'],['set','Settings','⚙️','#64748b']];
-var TITLES={month:'Today',dash:'Summary',loan:'Loans',mem:'Members',set:'Settings',bak:'Backup',hist:'History',pass:'Passbook',diwali:'Diwali Report',pay:'Diwali Payout'};
+var TITLES={month:'Today',dash:'Summary',loan:'Loans',mem:'Members',set:'Settings',bak:'Backup',hist:'History',pass:'Passbook',diwali:'Diwali Report',pay:'Diwali Payout',rep:'Report Details'};
 
 function scrollList(){setTimeout(function(){var e=$('mch')||$('ml');if(e)e.scrollIntoView({behavior:'smooth',block:'start'})},60)}
 function pickFl(c){fl=(fl===c?'':c);render();if(fl)scrollList()}
 function cardTap(){if(!fl)fl='all';render();scrollList()}
 function render(){
-  var body={home:vHome,month:vMonth,dash:vDash,loan:vLoan,mem:vMem,set:vSet,bak:vBak,hist:vHist,pass:vPass,diwali:vDiwali,pay:vPay}[tab]();
+  var body={home:vHome,month:vMonth,dash:vDash,loan:vLoan,mem:vMem,set:vSet,bak:vBak,hist:vHist,pass:vPass,diwali:vDiwali,pay:vPay,rep:vRep}[tab]();
   var back=tab==='home'?'':'<div class="back"><button onclick="goBack()">← Back</button><b style="flex:1;text-align:center;font-size:20px">'+TITLES[tab]+'</b><button style="margin-left:auto" onclick="go(\'home\')">🏠 Home</button></div>';
   var view=!isAdmin();document.body.classList.toggle('view',view);
   $('v').innerHTML=back+body;
@@ -628,14 +628,35 @@ function render(){
 function paidLine(m){
   var d=new Date().getDate();if(d>5&&d<28)return '';
   var n=S.members.filter(function(x){return (S.pay[m]||{})[x.id]}).map(function(x){return x.name});
-  return '<div class="st3n" style="color:var(--ok)!important">✔ Paid ('+n.length+'/'+S.members.length+'): '+(n.length?esc(n.join(', ')):'abhi koi nahi')+'</div>'}
+  return '<div class="st3n" style="color:var(--ok)!important">✔ Paid ('+n.length+'/'+S.members.length+'): '+(n.length?esc(n.join(', ')):'No Any Paid')+'</div>'}
+
+var repK='col';
+function openRep(k){repK=k;go('rep')}
+function vRep(){
+  var m=payMonth(),P=S.pay[m]||{},h='',n=0,T={t:0,dep:0,prin:0,int:0};
+  function ln(a,b,c){return '<div class="row" style="padding:3px 0"><span class="mu">'+a+'</span><b'+(c?' class="'+c+'"':'')+'>'+b+'</b></div>'}
+  function card(id,amt,c,body){return '<div class="card" style="padding:10px 12px;margin-bottom:8px"><div class="row"><b style="color:'+ncol(id)+'">'+esc(name(id))+'</b><b'+(c?' class="'+c+'"':'')+'>'+inr(amt)+'</b></div>'+body+'</div>'}
+  function top(t,v,extra){return '<div class="card" style="text-align:center"><div class="mu">'+t+'</div><div style="font-size:26px;font-weight:800">'+inr(v)+'</div>'+extra+'</div>'}
+  function parts(d){return ln('Deposit',inr(d.dep||0))+(d.prin?ln('Loan installment',inr(d.prin)):'')+(d.int?ln('Interest',inr(d.int)):'')}
+  if(repK==='due'){
+    S.loans.forEach(function(l){var o=outst(l,'9999-12');if(o<=0)return;n++;T.t+=o;
+      h+=card(l.mid,o,'bad',ln('Loan amount',inr(l.amount))+ln('Loan date',l.date?pdfD(l.date):mlabel(l.start))+ln('Paid',inr(l.amount-o),'ok')+ln('Monthly installment',inr(l.emi))+ln('Pending',inr(o),'bad'))});
+    return top('Total loan due',T.t,'<div class="mu">'+n+' active loan</div>')+(h||'<div class="card ok">No loans pending.</div>')}
+  S.members.forEach(function(x){
+    var p=P[x.id],paid=repK==='col';
+    if(paid!==!!p)return;
+    var d=p||due(x.id,m);if(!paid&&!(d.total>0))return;
+    n++;T.t+=d.total;T.dep+=d.dep||0;T.prin+=d.prin||0;T.int+=d.int||0;
+    h+=card(x.id,d.total,paid?'ok':'bad',parts(d)+(paid?ln('Paid on',d.date?pdfD(d.date):'-'):ln('Status','Pending','bad')))});
+  var lab=mlabel(m)+(repK==='col'?' collected':' pending');
+  return top(lab,T.t,'<div class="mu">'+n+' of '+S.members.length+' members</div>'+parts(T))+(h||'<div class="card ok">'+(repK==='col'?'No one has paid yet.':'No payments pending.')+'</div>')}
 
 function vHome(){
   var lb=(AU&&AU.currentUser)?'':'<div class="box" style="display:flex;align-items:center;justify-content:space-between;gap:10px"><span class="mu">Not logged in. Log in to see live data.</span><button class="b" style="min-height:40px;padding:0 18px;border-radius:99px" onclick="showLogin(true)">🔑 Login</button></div>';
   var m=payMonth(),st=monthStats(m),ol=openLoans(),al;
-  function cell(k,t,v,c){return '<div><i>'+k+'</i><span>'+t+'</span><b'+(c?' style="color:var(--'+c+')"':'')+'>'+inr(v)+'</b></div>'}
+  function cell(k,t,v,c,r){return '<div role="button" tabindex="0" style="cursor:pointer" onclick="openRep(\''+r+'\')"><i>'+k+'</i><span>'+t+'</span><b'+(c?' style="color:var(--'+c+')"':'')+'>'+inr(v)+'</b></div>'}
   if(!S.members.length)al='<div class="st3n">No members added yet</div>';
-  else al='<div class="st3">'+cell('💰',mlabel(m).split(' ')[0]+' collected',st.col)+cell('⏳','Pending',st.pend,st.pn.length?'bad':'ok')+cell('🏦','Loan due',ol.out)+'</div>'+
+  else al='<div class="st3">'+cell('💰',mlabel(m).split(' ')[0]+' collected',st.col,'','col')+cell('⏳','Pending',st.pend,st.pn.length?'bad':'ok','pen')+cell('🏦','Loan due',ol.out,'','due')+'</div>'+
     paidLine(m);
   return lb+reqBox()+pcBox()+'<div class="nb">'+al+'</div>'+
   '<div class="box"><div class="tiles">'+TILES.map(function(t){
@@ -965,7 +986,7 @@ function sendLoanReq(){var mid=$('lm').value,amt=+$('la').value;if(!mid||!amt)re
   if(REQ.some(function(r){return r.mid===mid&&!r.s}))return say('A loan request for '+name(mid)+' is already pending with the admin.');
   var rid='r'+Date.now();
   DB.collection('loanReqs').doc(rid).set({id:rid,mid:mid,name:name(mid),amt:amt,ts:Date.now(),by:String(AU.currentUser.email).split('@')[0]})
-  .then(function(){showLF=false;lmem=false;go('home');var rq={id:rid,name:name(mid),amt:amt,ts:Date.now()};dlgOpen('✅ Loan request of '+inr(amt)+' sent in the app. Ab ise WhatsApp Group mein bhi bhejein. Button dabane par WhatsApp khulega, message pehle se likha hoga. Group chunkar Send dabayein.',[{t:'Baad mein',o:1},{t:'📲 Send on WhatsApp',f:function(){waGroup(reqMsg(rq))}}])})
+  .then(function(){showLF=false;lmem=false;go('home');var rq={id:rid,name:name(mid),amt:amt,ts:Date.now()};dlgOpen('✅ Loan request of '+inr(amt)+' sent in the app. Now send it to the WhatsApp Group too. Tap the button to open WhatsApp with the message ready, choose the group and tap Send.',[{t:'Later',o:1},{t:'📲 Send on WhatsApp',f:function(){waGroup(reqMsg(rq))}}])})
   .catch(function(){say('Could not send the request. Check your internet and try again.')})}
 function vLoan(){
   if(!S.members.length)return '<div class="card mu">Add members first.</div>';
@@ -1025,7 +1046,7 @@ function vSet(){
   var th=document.documentElement.getAttribute('data-t')||'teal';
   return '<div class="stg"><div class="card"><div class="g2s"><div><label>Monthly deposit (₹)</label><input id="cd" type="number" value="'+S.dep+'"></div><div><label>Interest % / month</label><input id="cr" type="number" step="0.05" value="'+S.rate+'"></div></div>'+
   '<button class="b" onclick="setCfg()">Save</button><div class="mu" style="margin-top:6px">0.5% = ₹50 on ₹10,000. Interest is charged on the full loan amount until the loan is closed. Old paid records do not change.</div></div>'+
-  '<div class="card"><label>🔔 Notifications</label><div class="mu" style="margin:2px 0 8px">App band ho tab bhi naye loan ka alert phone par aayega. iPhone par pehle app ko Home Screen par add karein.</div><button class="b" onclick="enablePush()">Enable notifications</button></div>'+
+  '<div class="card"><label>🔔 Notifications</label><div class="mu" style="margin:2px 0 8px">You will get new loan alerts on your phone even when the app is closed. On iPhone, first add the app to the Home Screen.</div><button class="b" onclick="enablePush()">Enable notifications</button></div>'+
   '<div class="card"><label>Theme</label><div class="thr">'+[['teal','Teal'],['blue','Blue'],['purple','Purple'],['orange','Orange'],['dark','Dark']].map(function(t){return '<button class="b'+(th===t[0]?'':' o')+'" onclick="setTheme(\''+t[0]+'\');render()">'+t[1]+'</button>'}).join('')+'</div></div>'+
   sec('Backup',vBak())+
   sec('Set MPIN / Fingerprint','<div class="card"><label>New 4-digit MPIN</label><input id="np" type="password" inputmode="numeric" maxlength="4"><button class="b" onclick="setPin()">Set MPIN</button> <button class="b o" onclick="setFp()">Enable Fingerprint</button></div>')+
