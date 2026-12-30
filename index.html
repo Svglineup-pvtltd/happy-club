@@ -138,7 +138,6 @@ body.view [onclick^="togglePay"],body.view [onclick^="markAll"],body.view [oncli
 <div id="lerr" class="bad" style="margin:12px 0;min-height:20px"></div>
 <button class="b" style="width:100%" onclick="doLogin()">Login</button>
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px"><button class="b o" onclick="fpLogin()">☝️ Fingerprint</button><input id="lgM" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="🔢 4 digit MPIN" style="padding:0 8px;text-align:center" oninput="pinLogin()"></div>
-<button class="b o" style="width:100%;margin-top:12px;height:44px;font-weight:600" onclick="showLogin(false)">Cancel</button>
 </div></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -294,14 +293,14 @@ function logout(){lsDel('hcPin');lsDel('hcFp');lsDel('hcUnl');AU.signOut().then(
 function showLogin(on){$('lg').style.display=on?'flex':'none'}
 function loginId(v){v=v.trim();if(/^[+\d\s-]+$/.test(v)){var d=v.replace(/\D/g,'').slice(-10);return d.length===10?d:''}return v.toLowerCase().split(/\s+/)[0].replace(/[^a-z]/g,'')}
 function loginPw(n,v){return /^[a-z]+$/.test(n)&&/^\d{4}$/.test(v)?'hc'+v:v}
-function doLogin(){$('lerr').textContent='';var n=loginId($('lgE').value);if(!n){$('lerr').textContent='Enter your name.';return}if(!AU){$('lerr').textContent='Could not connect to the server. Check your internet and open in Chrome.';return}AU.signInWithEmailAndPassword(n+'@happy-club.app',loginPw(n,$('lgP').value)).then(function(){unlock();if(AU.currentUser)openApp()}).catch(function(){$('lerr').textContent='Wrong username or password.'})}
+function doLogin(){$('lerr').textContent='';var n=loginId($('lgE').value);if(!n){$('lerr').textContent='Enter your name.';return}if(!AU){$('lerr').textContent='Could not connect to the server. Check your internet and open in Chrome.';return}AU.signInWithEmailAndPassword(n+'@happy-club.app',loginPw(n,$('lgP').value)).then(function(){unlock();if(AU.currentUser)openApp()}).catch(function(e){var c=(e&&e.code)||'';$('lerr').textContent=(/wrong-password|user-not-found|invalid-credential|invalid-login-credentials|invalid-email/.test(c)?'Wrong username or password.':c==='auth/too-many-requests'?'Too many attempts. Try again after some time.':c==='auth/network-request-failed'?'No internet connection.':'Login failed: '+((e&&e.message)||'unknown error'))+(c?' ('+c+')':'')})}
 try{firebase.initializeApp(FB);AU=firebase.auth();
 try{AU.setPersistence(firebase.auth.Auth.Persistence.LOCAL)}catch(e){}
 var ready=bkRestore();
 AU.onAuthStateChanged(function(u){ready.then(function(){
-  if(!u){showLogin(false);render();return}
+  if(!u){render();showLogin(true);return}
   if(!unlocked&&(lsGet('hcPin')||lsGet('hcFp'))&&!recentUnlock()){showLogin(true);return}
-  openApp()})})}catch(e){}
+  openApp()})})}catch(e){showLogin(true)}
 function sortM(){S.members.sort(function(a,b){return a.name.localeCompare(b.name,'en',{sensitivity:'base'})})}
 if(!raw){
   ['Tilendra Khare','Dileep Rajak','Himmat Solanki','Ramniwas Gour','Kamlesh Prajapat','Anil Vishwakarma','Manish Joshi','Jitendra Mandloi','Rahul Gehlot','Ganesh Pachlod','Chetan Marathe']
