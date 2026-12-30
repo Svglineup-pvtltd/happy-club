@@ -701,7 +701,7 @@ function vMonth(){
   var mopts=Object.keys(ms).sort().map(function(k){return '<option value="'+k+'"'+(k===cm?' selected':'')+'>'+ML[+k.slice(5,7)-1]+' '+k.slice(0,4)+'</option>'}).join('');
   var tdep=0,tprin=0,tint=0,ydep=0,yprin=0,yint=0;
   for(var yk in S.pay)if(yk>=cycStart())for(var yid in S.pay[yk]){var yp=S.pay[yk][yid];ydep+=(+yp.dep||0);yprin+=(+yp.prin||0);yint+=(+yp.int||0)}
-  S.members.forEach(function(m){var p=(S.pay[cm]||{})[m.id],d=p||due(m.id,cm);if(p)tdep+=(+p.dep||0);tprin+=(+d.prin||0);tint+=(+d.int||0)});
+  S.members.forEach(function(m){var p=(S.pay[cm]||{})[m.id];if(p){tdep+=(+p.dep||0);tprin+=(+p.prin||0);tint+=(+p.int||0)}});
   var mlab=ML[cmn-1]+' '+cy;
   var nw=new Date();
   function bdg(t,m,fs){return '<span style="display:inline-flex;flex-direction:column;align-items:center;width:36px;border-radius:8px;overflow:hidden;border:1px solid var(--bd);vertical-align:middle;margin-right:6px;background:var(--card);line-height:1"><i style="font-style:normal;background:#e5484d;color:#fff;font-size:8px;font-weight:800;width:100%;text-align:center;padding:2px 0;letter-spacing:.3px">'+t+'</i><b style="font-size:'+fs+'px;padding:4px 0;color:var(--tx)">'+m+'</b></span>'}
@@ -711,7 +711,7 @@ function vMonth(){
     '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0;padding:6px 10px;border:1.5px dashed var(--bd);border-radius:12px"><span style="font-size:13px;color:var(--mu);font-weight:600">'+tl+'</span><b class="ok" style="font-size:20px">'+tv+'</b></div>'+
     '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px">'+b+'</div></div>'}
   return '<div class="mo"><label>Month</label><select onchange="cm=this.value||cm;render()">'+mopts+'</select>'+
-  sec(bd1,'Monthly',mlab,'#2a6fc4','Total Deposit',inr(tdep),bx('Month Amt.',inr(S.dep),'var(--ok)')+bx('Loan Install.',inr(tprin),'#c47a10')+bx('Interest',inr(tint),'var(--ok)'))+
+  sec(bd1,'Monthly',mlab,'#2a6fc4','Month Total',inr(tdep+tprin+tint),bx('Month Amt.',inr(tdep),'var(--ok)')+bx('Loan Install.',inr(tprin),'#c47a10')+bx('Interest',inr(tint),'var(--ok)'))+
   sec(bd2,'Yearly','Since November '+cycY(),'#0e8a77','Year Total',inr(ydep+yprin+yint),bx('Year Deposit',inr(ydep),'var(--ok)')+bx('Year Install.',inr(yprin),'#c47a10')+bx('Year Interest',inr(yint),'var(--ok)'))+
   '<div class="chips" id="mch" style="scroll-margin-top:8px">'+chips+(st.pn.length?'<button class="chip mk" onclick="markAll()">✔ Mark All</button><button class="chip w" onclick="remindAll()">📲 Remind</button>':'')+'</div><div id="ml">'+mList()+'</div></div>'}
 
