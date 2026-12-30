@@ -126,8 +126,24 @@ body.view [onclick^="togglePay"],body.view [onclick^="markAll"],body.view [oncli
 <div class="hd">
   <div class="l"><div class="logo" aria-label="Happy Club logo">🤝</div><div><h1>Happy Club Society</h1><div class="s">Deposit, Loan &amp; Interest Manager</div></div></div>
 </div>
+<div style="display:flex;justify-content:space-between;margin:10px 14px 0"><button id="mnuBtn" onclick="menuOpen()" aria-label="Menu" style="margin:0;width:44px;height:44px;border:0;border-radius:12px;background:#0b6b5d;color:#fff;font-size:24px">☰</button><button id="paidBtn" onclick="paidTop()" style="height:44px;padding:0 18px;border:0;border-radius:99px;background:#1a9b57;color:#fff;font-size:15px;font-weight:700">💰 Payment Done</button><button id="srBtn" onclick="srOpen()" aria-label="Search" style="width:44px;height:44px;border:0;border-radius:12px;background:#0b6b5d;color:#fff;font-size:22px">🔍</button></div>
 <div class="wrap" id="v"></div>
 <button id="fab" onclick="sharePage()" aria-label="Share">📤</button>
+
+<div id="mnu" onclick="this.style.display='none'" style="display:none;position:fixed;inset:0;z-index:90;background:#0007"><div id="mnuL" style="width:240px;max-width:80%;height:100%;overflow:auto;background:var(--bg);padding:16px 12px;box-sizing:border-box"></div></div>
+<script>function menuOpen(){$('mnuL').innerHTML=profBox()+[['home','Home','🏠'],['set','Settings','⚙️']].map(function(t){return '<button class="b o" style="width:100%;margin-bottom:8px;text-align:left" onclick="go(\''+t[0]+'\')">'+t[2]+' '+t[1]+'</button>'}).join('');$('mnu').style.display='block'}</script>
+<div id="sr" onclick="if(event.target===this)this.style.display='none'" style="display:none;position:fixed;inset:0;z-index:90;background:#0007;padding:16px"><div style="max-width:380px;margin:auto;max-height:80%;overflow:auto;background:var(--bg);border-radius:18px;padding:14px"><input id="srQ" type="search" placeholder="Search member name" oninput="srList()" style="width:100%;box-sizing:border-box"><div id="srR"></div></div></div>
+<script>function srOpen(){$('sr').style.display='block';$('srQ').value='';srList();$('srQ').focus()}
+function srList(){var v=$('srQ').value.trim().toLowerCase();$('srR').innerHTML=S.members.filter(function(m){return m.name.toLowerCase().indexOf(v)>=0}).map(function(m){return '<button class="b o" style="width:100%;margin-top:8px;text-align:left" onclick="srGo(\''+m.id+'\')">'+esc(m.name)+'</button>'}).join('')||'<p class="mu">No member found.</p>'}
+function srGo(id){$('sr').style.display='none';go('pass');pb=id;render()}</script>
+<script>function setPhoto(i){var f=i.files[0];if(!f)return;var im=new Image(),url=URL.createObjectURL(f);
+im.onload=function(){var c=document.createElement('canvas');c.width=c.height=240;var d=Math.min(im.width,im.height);c.getContext('2d').drawImage(im,(im.width-d)/2,(im.height-d)/2,d,d,0,0,240,240);URL.revokeObjectURL(url);
+try{localStorage.setItem('hcPh_'+String(AU.currentUser.email).split('@')[0],c.toDataURL('image/jpeg',.8));menuOpen()}catch(e){say('Could not save the photo.')}};
+im.onerror=function(){say('Could not open this image.')};im.src=url}
+function profBox(){var u=(AU&&AU.currentUser)?String(AU.currentUser.email).split('@')[0]:'',n='Not logged in',r='';
+if(u){var id=myMid(),m=S.members.filter(function(x){return x.id===id})[0],adm=isAdmin();n=m?m.name:(adm?'Admin':u);r=(adm?'Admin':'Member')+(/^\d{10}$/.test(u)?' · '+u:m&&m.ph?' · '+m.ph:'')}
+return '<div onclick="event.stopPropagation()" style="text-align:center;padding:14px 8px;margin-bottom:12px;border-radius:16px;background:#0b6b5d;color:#fff">'+(u&&lsGet('hcPh_'+u)?'<img alt="" src="'+lsGet('hcPh_'+u)+'" style="display:block;width:80px;height:80px;margin:auto;border-radius:50%;object-fit:cover">':'<div style="width:80px;height:80px;line-height:80px;margin:auto;border-radius:50%;background:#fff;color:#0b6b5d;font-size:34px;font-weight:800">'+esc(u?n.charAt(0).toUpperCase():'👤')+'</div>')+(u?'<label style="display:inline-block;margin-top:8px;padding:6px 14px;border:1px solid #fff;border-radius:99px;font-size:13px">📷 Upload photo<input type="file" accept="image/*" hidden onchange="setPhoto(this)"></label>':'')+'<b style="display:block;margin-top:8px">'+esc(n)+'</b><div style="font-size:13px">'+esc(r)+'</div></div>'}</script>
+<script>function paidTop(){if(AU&&AU.currentUser){var me=String(AU.currentUser.email).split('@')[0];if(PCL.some(function(c){return !c.s&&c.by===me}))return say('Already sent to admin. Waiting for confirmation.')}payClaim()}</script>
 <div id="dlg"><div class="bx"><p id="dm"></p><div id="dx"></div><div class="bt" id="db"></div></div></div>
 
 <style>#lg label{display:block;text-align:left;margin:10px 16px 4px;font-weight:600}#lg input{width:100%;box-sizing:border-box;border-radius:99px;height:50px;padding:0 20px;margin:0}#lg button{border-radius:99px;height:50px;font-size:16px;font-weight:700}</style>
@@ -239,7 +255,7 @@ function pcBox(){if(!(AU&&AU.currentUser))return '';
   var me=String(AU.currentUser.email).split('@')[0],mine=P.filter(function(c){return c.by===me})[0],mid=myMid();
   if(mine)return '<div class="box"><span class="mu">⏳ Sent to admin: '+inr(mine.amt)+' for '+mlabel(mine.mk)+'. Waiting for confirmation.</span></div>';
   if(mid&&(S.pay[cm]||{})[mid])return '';
-  return '<div class="box row"><span>'+(mid?'Paid your '+mlabel(cm)+' amount?':'Paid this month?')+'</span><button class="b g" onclick="payClaim()">💰 I have paid</button></div>'}
+  return ''}
 function payClaim(){if(!DB||!(AU&&AU.currentUser))return say('Log in first.');
   var mid=myMid();if(mid)return payClaim2(mid);
   say('Your login name does not match one member in the list. Please ask the admin to check your name.')}
@@ -624,7 +640,7 @@ function shareAlerts(){
   if(navigator.share){navigator.share({text:txt}).catch(function(){})}
   else openWA('?text='+encodeURIComponent(txt))}
 
-var TILES=[['month','Today','🗓️','#2456c7'],['dash','Summary','📊','#8b5cf6'],['hist','History','📒','#d9a406'],['pass','Passbook','📖','#e5484d'],['loan','Loans','💰','#f59e0b'],['diwali','Diwali Report','🪔','#f97316'],['pay','Diwali Payout','💸','#16a34a'],['mem','Members','👥','#0ea5e9'],['set','Settings','⚙️','#64748b']];
+var TILES=[['month','Today','🗓️','#2456c7'],['dash','Summary','📊','#8b5cf6'],['hist','History','📒','#d9a406'],['pass','Passbook','📖','#e5484d'],['loan','Loans','💰','#f59e0b'],['diwali','Diwali Report','🪔','#f97316'],['pay','Diwali Payout','💸','#16a34a'],['mem','Members','👥','#0ea5e9']];
 var TITLES={month:'Today',dash:'Summary',loan:'Loans',mem:'Members',set:'Settings',bak:'Backup',hist:'History',pass:'Passbook',diwali:'Diwali Report',pay:'Diwali Payout',rep:'Report Details'};
 
 function scrollList(){setTimeout(function(){var e=$('mch')||$('ml');if(e)e.scrollIntoView({behavior:'smooth',block:'start'})},60)}
@@ -664,7 +680,7 @@ function vRep(){
   return top(lab,T.t,'<div class="mu">'+n+' of '+S.members.length+' members</div>'+parts(T))+(h||'<div class="card ok">'+(repK==='col'?'No one has paid yet.':'No payments pending.')+'</div>')}
 
 function vHome(){
-  var lb=(AU&&AU.currentUser)?'':'<div class="box" style="display:flex;align-items:center;justify-content:space-between;gap:10px"><span class="mu">Not logged in. Log in to see live data.</span><button class="b" style="min-height:40px;padding:0 18px;border-radius:99px" onclick="showLogin(true)">🔑 Login</button></div>';
+  var lb='';
   var m=payMonth(),st=monthStats(m),ol=openLoans(),al;
   function cell(k,t,v,c,r){return '<div role="button" tabindex="0" style="cursor:pointer" onclick="openRep(\''+r+'\')"><i>'+k+'</i><span>'+t+'</span><b'+(c?' style="color:var(--'+c+')"':'')+'>'+inr(v)+'</b></div>'}
   if(!S.members.length)al='<div class="st3n">No members added yet</div>';
