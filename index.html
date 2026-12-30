@@ -227,7 +227,10 @@ function cpOld(t){try{var x=document.createElement('textarea');x.value=t;x.style
 function reqMsg(r){var u='';try{u=location.href.split('#')[0]}catch(e){}return '🤝 Happy Club Society\n🔔 *Loan Application*\n\n👤 Member: '+r.name+'\n💰 Amount: '+inr(r.amt)+'\n🕒 '+reqDt(r.ts)+'\n⏳ Status: waiting for admin approval\n\nDetails dekhne ke liye app kholein'+(u&&u.indexOf('http')===0?':\n'+u:'.')}
 function payNotice(txt){try{var ts=Date.now(),rid='p'+ts+Math.floor(Math.random()*1e3),by=String(AU.currentUser.email).split('@')[0];DB.collection('loanReqs').doc(rid).set({id:rid,pay:1,txt:txt,name:'',amt:0,ts:ts,by:by,s:'a',st:ts,adm:1}).catch(function(){})}catch(e){}}
 function payTxt(mid,d,m){return '✅ '+name(mid)+' paid '+inr(d.total)+' for '+mlabel(m||cm)+' (Deposit '+inr(d.dep)+(d.prin?' + Loan '+inr(d.prin):'')+(d.int?' + Interest '+inr(d.int):'')+')'}
-function myMid(){var me=String(AU.currentUser.email).split('@')[0].replace(/\D/g,'').slice(-10),r='';if(me)S.members.forEach(function(m){if(String(m.ph||'').replace(/\D/g,'').slice(-10)===me)r=m.id});return r}
+function myMid(){var u=String(AU.currentUser.email).split('@')[0],r='',L;
+  if(/^\d{10}$/.test(u))L=S.members.filter(function(m){return String(m.ph||'').replace(/\D/g,'').slice(-10)===u});
+  else L=S.members.filter(function(m){return loginId(m.name)===u});
+  if(L.length===1)r=L[0].id;return r}
 function pcBox(){if(!(AU&&AU.currentUser))return '';
   var P=PCL.filter(function(c){return !c.s});
   if(isAdmin()){if(!P.length)return '';
@@ -239,7 +242,7 @@ function pcBox(){if(!(AU&&AU.currentUser))return '';
   return '<div class="box row"><span>'+(mid?'Paid your '+mlabel(cm)+' amount?':'Paid this month?')+'</span><button class="b g" onclick="payClaim()">💰 I have paid</button></div>'}
 function payClaim(){if(!DB||!(AU&&AU.currentUser))return say('Log in first.');
   var mid=myMid();if(mid)return payClaim2(mid);
-  dlgOpen('Select your name',[{t:'Cancel',o:1},{t:'Next',f:function(){payClaim2($('pcm').value)}}],'<select id="pcm">'+S.members.map(function(m){return '<option value="'+m.id+'">'+esc(m.name)+'</option>'}).join('')+'</select>')}
+  say('Your login name does not match one member in the list. Please ask the admin to check your name.')}
 function payClaim2(mid){if(!mid)return;var d=due(mid,cm);
   if((S.pay[cm]||{})[mid])return say(name(mid)+': '+mlabel(cm)+' is already marked paid.');
   ask(name(mid)+': you paid '+inr(d.total)+' for '+mlabel(cm)+' (Deposit '+inr(d.dep)+(d.prin?' + Loan '+inr(d.prin):'')+(d.int?' + Interest '+inr(d.int):'')+')? The admin will get an alert.',function(){
@@ -291,6 +294,16 @@ function setFp(){if(!window.PublicKeyCredential)return say('Fingerprint is not s
   .then(function(c){lsPut('hcFp',btoa(String.fromCharCode.apply(null,new Uint8Array(c.rawId))));say('Fingerprint enabled.')}).catch(function(){say('Could not enable Fingerprint.')})}
 function logout(){lsDel('hcPin');lsDel('hcFp');lsDel('hcUnl');AU.signOut().then(function(){setTimeout(function(){location.reload()},400)})}
 function showLogin(on){$('lg').style.display=on?'flex':'none'}
+function changePw(){
+  var u=AU&&AU.currentUser;if(!u)return say('Please log in first.');
+  var o=$('pw0').value,a=$('pw1').value,b=$('pw2').value,n=String(u.email).split('@')[0];
+  if(!o||!a)return say('Enter the old and new password.');
+  if(a!==b)return say('New passwords do not match.');
+  if(a.length<6&&!(/^[a-z]+$/.test(n)&&/^\d{4}$/.test(a)))return say(isAdmin()?'Use at least 6 characters.':'Use a 4-digit PIN or at least 6 characters.');
+  u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email,loginPw(n,o)))
+  .then(function(){return u.updatePassword(loginPw(n,a))})
+  .then(function(){$('pw0').value=$('pw1').value=$('pw2').value='';say('Password changed.')})
+  .catch(function(e){var c=(e&&e.code)||'';say(/wrong-password|invalid-credential|invalid-login/.test(c)?'Old password is wrong.':'Could not change password. '+c)})}
 function loginId(v){v=v.trim();if(/^[+\d\s-]+$/.test(v)){var d=v.replace(/\D/g,'').slice(-10);return d.length===10?d:''}return v.toLowerCase().split(/\s+/)[0].replace(/[^a-z]/g,'')}
 function loginPw(n,v){return /^[a-z]+$/.test(n)&&/^\d{4}$/.test(v)?'hc'+v:v}
 function doLogin(){$('lerr').textContent='';var n=loginId($('lgE').value);if(!n){$('lerr').textContent='Enter your name.';return}if(!AU){$('lerr').textContent='Could not connect to the server. Check your internet and open in Chrome.';return}AU.signInWithEmailAndPassword(n+'@happy-club.app',loginPw(n,$('lgP').value)).then(function(){unlock();if(AU.currentUser)openApp()}).catch(function(e){var c=(e&&e.code)||'';$('lerr').textContent=(/wrong-password|user-not-found|invalid-credential|invalid-login-credentials|invalid-email/.test(c)?'Wrong username or password.':c==='auth/too-many-requests'?'Too many attempts. Try again after some time.':c==='auth/network-request-failed'?'No internet connection.':'Login failed: '+((e&&e.message)||'unknown error'))+(c?' ('+c+')':'')})}
@@ -1049,7 +1062,7 @@ function vSet(){
   '<div class="card"><label>Theme</label><div class="thr">'+[['teal','Teal'],['blue','Blue'],['purple','Purple'],['orange','Orange'],['dark','Dark']].map(function(t){return '<button class="b'+(th===t[0]?'':' o')+'" onclick="setTheme(\''+t[0]+'\');render()">'+t[1]+'</button>'}).join('')+'</div></div>'+
   sec('Backup',vBak())+
   sec('Set MPIN / Fingerprint','<div class="card"><label>New 4-digit MPIN</label><input id="np" type="password" inputmode="numeric" maxlength="4"><button class="b" onclick="setPin()">Set MPIN</button> <button class="b o" onclick="setFp()">Enable Fingerprint</button></div>')+
-  sec('Change Password','<div class="card"><label>Old password / PIN</label><input id="pw0" type="password" autocomplete="current-password"><label>New password / PIN</label><input id="pw1" type="password" autocomplete="new-password"><label>Confirm new password / PIN</label><input id="pw2" type="password" autocomplete="new-password"><div class="mu" style="margin:2px 0 8px">Members: 4-digit PIN. Admin: at least 6 characters.</div><button class="b" onclick="changePw()">Change Password</button></div>')+
+  sec('Change Password','<div class="card"><label>Old password / PIN</label><input id="pw0" type="password" autocomplete="current-password"><label>New password / PIN</label><input id="pw1" type="password" autocomplete="new-password"><label>Confirm new password / PIN</label><input id="pw2" type="password" autocomplete="new-password"><div class="mu" style="margin:2px 0 8px">Members: 4-digit PIN or at least 6 characters. Admin: at least 6 characters.</div><button class="b" onclick="changePw()">Change Password</button></div>')+
   '<button class="b o" style="width:100%;margin-top:4px" onclick="logout()">Logout</button></div>'}
 
 function vBak(){
