@@ -233,7 +233,7 @@ function listenReq(){try{DB.collection('loanReqs').onSnapshot(function(snap){
   a.sort(function(x,y){return (x.ts||0)-(y.ts||0)});REQ=a;reqFirst=false;
   if(fresh.length&&AU&&AU.currentUser)say('🔔 '+fresh.map(function(r){return r.pc?'💰 '+r.name+' says they paid '+inr(r.amt)+' for '+mlabel(r.mk)+'. Please check and mark Paid.':r.pay?r.txt:r.adm?'✅ Loan of '+inr(r.amt)+' approved for '+r.name:r.name+' has applied for a loan of '+inr(r.amt)}).join('\n'));
   var e=document.activeElement,t=e&&e.tagName;
-  if(tab==='home'&&$('dlg').style.display!=='flex'&&t!=='INPUT'&&t!=='SELECT')render()},function(){})}catch(e){}}
+  if(tab==='home'&&t!=='INPUT'&&t!=='SELECT')render()},function(){})}catch(e){}}
 /* Push notifications (works when app is closed). Needs: VAPID key below + Cloud Function in /functions */
 var VAPID='PASTE_VAPID_KEY_HERE';
 function pushOk(){return 'Notification' in window&&'serviceWorker' in navigator&&window.firebase&&firebase.messaging&&firebase.messaging.isSupported()}
@@ -277,11 +277,12 @@ function payClaim(){if(!DB||!(AU&&AU.currentUser))return say('Log in first.');
   say('Your login name does not match one member in the list. Please ask the admin to check your name.')}
 function payClaim2(mid){if(!mid)return;var d=due(mid,cm);
   if((S.pay[cm]||{})[mid])return say(name(mid)+': '+mlabel(cm)+' is already marked paid.');
+  if(PCL.some(function(c){return !c.s&&c.mid===mid&&c.mk===cm}))return say('Already sent to admin. Waiting for confirmation.');
   ask(name(mid)+': you paid '+inr(d.total)+' for '+mlabel(cm)+' (Deposit '+inr(d.dep)+(d.prin?' + Loan '+inr(d.prin):'')+(d.int?' + Interest '+inr(d.int):'')+')? The admin will get an alert.',function(){
     var ts=Date.now(),id='c'+ts;
     DB.collection('loanReqs').doc(id).set({id:id,pc:1,mid:mid,name:name(mid),amt:d.total,mk:cm,ts:ts,by:String(AU.currentUser.email).split('@')[0]})
     .then(function(){say('✅ Sent to admin. They will confirm after checking.')})
-    .catch(function(){say('Could not send. Check your internet and try again.')})})}
+    .catch(function(e){var c=(e&&e.code)||'unknown';say(c==='permission-denied'?'Could not send: permission denied. Please tell the admin. (permission-denied)':'Could not send. Check your internet and try again. ('+c+')')})})}
 function confirmClaim(id){var c=PCL.filter(function(x){return x.id===id})[0];if(!c)return;
   var m=c.mk,mid=c.mid;
   if(!mById(mid))return say('This member no longer exists.');
