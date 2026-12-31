@@ -120,6 +120,7 @@ body.view [onclick^="togglePay"],body.view [onclick^="markAll"],body.view [oncli
 .nb .st3n{color:#c62f31!important;margin-top:8px}
 .hd{background:linear-gradient(105deg,#0c5c4e,#083d34)!important}
 .hd .logo{width:56px!important;height:56px!important;background:#fff!important;border-radius:14px!important;display:flex;align-items:center;justify-content:center;font-size:36px;line-height:1;padding:0;flex:none}
+.hd{padding-bottom:18px!important}.hd .l{gap:12px!important}.hd .logo{width:70px!important;height:70px!important;border-radius:17px!important;font-size:46px!important}.hd h1{font-size:clamp(20px,6.4vw,26px)!important;line-height:1.2}.hd .s{font-size:clamp(12px,3.7vw,15px)!important}
 </style>
 </head>
 <body>
@@ -263,11 +264,12 @@ function myMid(){var u=String(AU.currentUser.email).split('@')[0],r='',L;
   if(/^\d{10}$/.test(u))L=S.members.filter(function(m){return String(m.ph||'').replace(/\D/g,'').slice(-10)===u});
   else L=S.members.filter(function(m){return loginId(m.name)===u});
   if(L.length===1)r=L[0].id;return r}
+var pcOpen=false;
 function pcBox(){if(!(AU&&AU.currentUser))return '';
   var P=PCL.filter(function(c){return !c.s});
   if(isAdmin()){if(!P.length)return '';
-    return '<div class="box" style="border:2px solid #1a9b57;background:#eefaf2;color:#14302d"><div class="ah"><b>💰 PAYMENTS TO CONFIRM ('+P.length+')</b></div>'+P.map(function(c){
-      return '<div style="padding:8px 0;border-top:1px solid #1a9b5755"><div><b>'+esc(c.name)+'</b> says paid <b>'+inr(c.amt)+'</b> for '+mlabel(c.mk)+'</div><div class="mu" style="font-size:12px">'+reqDt(c.ts)+'</div><div class="row" style="justify-content:flex-start;margin-top:6px"><button class="b g" style="min-height:38px;padding:0 14px" onclick="confirmClaim(\''+c.id+'\')">✔ Mark Paid</button><button class="b o" style="min-height:38px;padding:0 14px" onclick="dismissClaim(\''+c.id+'\')">Not received</button></div></div>'}).join('')+'</div>'}
+    return '<details class="box" style="border:2px solid #1a9b57;background:#eefaf2;color:#14302d"'+(pcOpen?' open':'')+' ontoggle="pcOpen=this.open"><summary style="cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:32px"><b>💰 PAYMENTS TO CONFIRM ('+P.length+')</b><span>▾</span></summary>'+P.map(function(c){
+      return '<div style="padding:8px 0;border-top:1px solid #1a9b5755"><div><b>'+esc(c.name)+'</b> says paid <b>'+inr(c.amt)+'</b> for '+mlabel(c.mk)+'</div><div class="mu" style="font-size:12px">'+reqDt(c.ts)+'</div><div class="row" style="justify-content:flex-start;margin-top:6px"><button class="b g" style="min-height:38px;padding:0 14px" onclick="confirmClaim(\''+c.id+'\')">✔ Mark Paid</button><button class="b o" style="min-height:38px;padding:0 14px" onclick="dismissClaim(\''+c.id+'\')">Not received</button></div></div>'}).join('')+'</details>'}
   var me=String(AU.currentUser.email).split('@')[0],mine=P.filter(function(c){return c.by===me})[0],mid=myMid();
   if(mine)return '<div class="box"><span class="mu">⏳ Sent to admin: '+inr(mine.amt)+' for '+mlabel(mine.mk)+'. Waiting for confirmation.</span></div>';
   if(mid&&(S.pay[cm]||{})[mid])return '';
