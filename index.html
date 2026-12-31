@@ -136,13 +136,29 @@ body.view [onclick^="togglePay"],body.view [onclick^="markAll"],body.view [oncli
 <script>function srOpen(){$('sr').style.display='block';$('srQ').value='';srList();$('srQ').focus()}
 function srList(){var v=$('srQ').value.trim().toLowerCase();$('srR').innerHTML=S.members.filter(function(m){return m.name.toLowerCase().indexOf(v)>=0}).map(function(m){return '<button class="b o" style="width:100%;margin-top:8px;text-align:left" onclick="srGo(\''+m.id+'\')">'+esc(m.name)+'</button>'}).join('')||'<p class="mu">No member found.</p>'}
 function srGo(id){$('sr').style.display='none';go('pass');pb=id;render()}</script>
-<script>function setPhoto(i){var f=i.files[0];if(!f)return;var im=new Image(),url=URL.createObjectURL(f);
-im.onload=function(){var c=document.createElement('canvas');c.width=c.height=240;var d=Math.min(im.width,im.height);c.getContext('2d').drawImage(im,(im.width-d)/2,(im.height-d)/2,d,d,0,0,240,240);URL.revokeObjectURL(url);
-try{localStorage.setItem('hcPh_'+String(AU.currentUser.email).split('@')[0],c.toDataURL('image/jpeg',.8));menuOpen()}catch(e){say('Could not save the photo.')}};
-im.onerror=function(){say('Could not open this image.')};im.src=url}
+<script>function setPhoto(inp){var f=inp.files&&inp.files[0];inp.value='';if(!f)return;var url=URL.createObjectURL(f),im=new Image();
+im.onerror=function(){URL.revokeObjectURL(url);say('Could not read the photo.')};
+im.onload=function(){URL.revokeObjectURL(url);cropPhoto(im)};im.src=url}
+function cropPhoto(im){var S0=Math.min(300,window.innerWidth-40),o=document.createElement('div');
+o.style.cssText='position:fixed;inset:0;z-index:200;background:#000e;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;color:#fff';
+o.innerHTML='<div>Drag to move, slide to zoom</div><div style="width:'+S0+'px;height:'+S0+'px;overflow:hidden;position:relative"><canvas width="600" height="600" style="width:100%;height:100%;touch-action:none"></canvas><div style="position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 999px #0009;border:2px solid #fff;box-sizing:border-box;pointer-events:none"></div></div><input type="range" min="1" max="4" step="0.01" value="1" style="width:'+S0+'px"><div style="display:flex;gap:12px"><button class="b o" style="background:#fff;color:#000">Cancel</button><button class="b">Save photo</button></div>';
+document.body.appendChild(o);
+var c=o.querySelector('canvas'),g=c.getContext('2d'),rg=o.querySelector('input'),bt=o.querySelectorAll('button'),base=600/Math.min(im.width,im.height),z=1,x=0,y=0,last=null;
+function draw(){var w=im.width*base*z,h=im.height*base*z,mx=(w-600)/2,my=(h-600)/2;x=Math.max(-mx,Math.min(mx,x));y=Math.max(-my,Math.min(my,y));g.fillStyle='#fff';g.fillRect(0,0,600,600);g.drawImage(im,300-w/2+x,300-h/2+y,w,h)}
+c.onpointerdown=function(e){last=[e.clientX,e.clientY];c.setPointerCapture(e.pointerId)};
+c.onpointermove=function(e){if(!last)return;var k=600/S0;x+=(e.clientX-last[0])*k;y+=(e.clientY-last[1])*k;last=[e.clientX,e.clientY];draw()};
+c.onpointerup=c.onpointercancel=function(){last=null};
+rg.oninput=function(){var n=+rg.value;x*=n/z;y*=n/z;z=n;draw()};
+bt[0].onclick=function(){o.remove()};
+bt[1].onclick=function(){var t=document.createElement('canvas');t.width=t.height=400;t.getContext('2d').drawImage(c,0,0,400,400);
+try{localStorage.setItem('hcPh_'+String(AU.currentUser.email).split('@')[0],t.toDataURL('image/jpeg',.85));o.remove();menuOpen()}catch(e){say('Could not save the photo.')}};
+draw()}
+function viewPhoto(src){var o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:200;background:#000e;display:flex;align-items:center;justify-content:center';
+o.onclick=function(e){e.stopPropagation();o.remove()};var i=new Image();i.src=src;i.style.cssText='max-width:92%;max-height:85%;border-radius:12px';
+var x=document.createElement('div');x.textContent='✕';x.style.cssText='position:absolute;top:20px;right:24px;color:#fff;font-size:28px';o.appendChild(i);o.appendChild(x);document.body.appendChild(o)}
 function profBox(){var u=(AU&&AU.currentUser)?String(AU.currentUser.email).split('@')[0]:'',n='Not logged in',r='';
 if(u){var id=myMid(),m=S.members.filter(function(x){return x.id===id})[0],adm=isAdmin();n=m?m.name:(adm?'Admin':u);r=(adm?'Admin':'Member')+(/^\d{10}$/.test(u)?' · '+u:m&&m.ph?' · '+m.ph:'')}
-return '<div onclick="event.stopPropagation()" style="text-align:center;padding:14px 8px;margin-bottom:12px;border-radius:16px;background:#0b6b5d;color:#fff">'+(u&&lsGet('hcPh_'+u)?'<img alt="" src="'+lsGet('hcPh_'+u)+'" style="display:block;width:80px;height:80px;margin:auto;border-radius:50%;object-fit:cover">':'<div style="width:80px;height:80px;line-height:80px;margin:auto;border-radius:50%;background:#fff;color:#0b6b5d;font-size:34px;font-weight:800">'+esc(u?n.charAt(0).toUpperCase():'👤')+'</div>')+(u?'<label style="display:inline-block;margin-top:8px;padding:6px 14px;border:1px solid #fff;border-radius:99px;font-size:13px">📷 Upload photo<input type="file" accept="image/*" hidden onchange="setPhoto(this)"></label>':'')+'<b style="display:block;margin-top:8px">'+esc(n)+'</b><div style="font-size:13px">'+esc(r)+'</div></div>'}</script>
+return '<div onclick="event.stopPropagation()" style="text-align:center;padding:14px 8px;margin-bottom:12px;border-radius:16px;background:#0b6b5d;color:#fff">'+(u&&lsGet('hcPh_'+u)?'<img alt="Profile photo" onclick="viewPhoto(this.src)" src="'+lsGet('hcPh_'+u)+'" style="display:block;width:80px;height:80px;margin:auto;border-radius:50%;object-fit:cover">':'<div style="width:80px;height:80px;line-height:80px;margin:auto;border-radius:50%;background:#fff;color:#0b6b5d;font-size:34px;font-weight:800">'+esc(u?n.charAt(0).toUpperCase():'👤')+'</div>')+(u?'<label style="display:inline-block;margin-top:8px;padding:6px 14px;border:1px solid #fff;border-radius:99px;font-size:13px">📷 Upload photo<input type="file" accept="image/*" hidden onchange="setPhoto(this)"></label>':'')+'<b style="display:block;margin-top:8px">'+esc(n)+'</b><div style="font-size:13px">'+esc(r)+'</div></div>'}</script>
 <script>function paidTop(){if(AU&&AU.currentUser){var me=String(AU.currentUser.email).split('@')[0];if(PCL.some(function(c){return !c.s&&c.by===me}))return say('Already sent to admin. Waiting for confirmation.')}payClaim()}</script>
 <div id="dlg"><div class="bx"><p id="dm"></p><div id="dx"></div><div class="bt" id="db"></div></div></div>
 
