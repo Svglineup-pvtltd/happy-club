@@ -131,7 +131,7 @@ body.view [onclick^="togglePay"],body.view [onclick^="markAll"],body.view [oncli
 <button id="fab" onclick="sharePage()" aria-label="Share">📤</button>
 
 <div id="mnu" onclick="this.style.display='none'" style="display:none;position:fixed;inset:0;z-index:90;background:#0007"><div id="mnuL" style="width:240px;max-width:80%;height:100%;overflow:auto;background:var(--bg);padding:16px 12px;box-sizing:border-box"></div></div>
-<script>function menuOpen(){$('mnuL').innerHTML=profBox()+[['home','Home','🏠'],['set','Settings','⚙️']].map(function(t){return '<button class="b o" style="width:100%;margin-bottom:8px;text-align:left" onclick="go(\''+t[0]+'\')">'+t[2]+' '+t[1]+'</button>'}).join('');$('mnu').style.display='block'}</script>
+<script>function menuOpen(){$('mnuL').innerHTML=profBox()+[['home','Home','🏠'],['set','Settings','⚙️']].map(function(t){return '<button class="b o" style="width:100%;margin-bottom:8px;text-align:left" onclick="go(\''+t[0]+'\')">'+t[2]+' '+t[1]+'</button>'}).join('')+'<button class="b o" style="width:100%;margin-bottom:8px;text-align:left" onclick="logout()">🚪 Logout</button>';$('mnu').style.display='block'}</script>
 <div id="sr" onclick="if(event.target===this)this.style.display='none'" style="display:none;position:fixed;inset:0;z-index:90;background:#0007;padding:16px"><div style="max-width:380px;margin:auto;max-height:80%;overflow:auto;background:var(--bg);border-radius:18px;padding:14px"><input id="srQ" type="search" placeholder="Search member name" oninput="srList()" style="width:100%;box-sizing:border-box"><div id="srR"></div></div></div>
 <script>function srOpen(){$('sr').style.display='block';$('srQ').value='';srList();$('srQ').focus()}
 function srList(){var v=$('srQ').value.trim().toLowerCase();$('srR').innerHTML=S.members.filter(function(m){return m.name.toLowerCase().indexOf(v)>=0}).map(function(m){return '<button class="b o" style="width:100%;margin-top:8px;text-align:left" onclick="srGo(\''+m.id+'\')">'+esc(m.name)+'</button>'}).join('')||'<p class="mu">No member found.</p>'}
@@ -149,8 +149,8 @@ return '<div onclick="event.stopPropagation()" style="text-align:center;padding:
 <style>#lg label{display:block;text-align:left;margin:10px 16px 4px;font-weight:600}#lg input{width:100%;box-sizing:border-box;border-radius:99px;height:50px;padding:0 20px;margin:0}#lg button{border-radius:99px;height:50px;font-size:16px;font-weight:700}</style>
 <div id="lg" style="position:fixed;inset:0;background:var(--bg);z-index:100;display:none;overflow:auto;padding:20px"><div class="card" style="width:100%;max-width:380px;margin:auto;text-align:center;border-radius:28px;padding:28px 22px">
 <div style="font-size:80px;line-height:1.2">🤝</div><b style="letter-spacing:1px">HAPPY CLUB SOCIETY</b><div class="mu" style="font-size:18px;margin:10px 0">Welcome back 👋</div>
-<label>Username</label><input id="lgE" type="text" autocapitalize="words" autocorrect="off" spellcheck="false" placeholder="Name (admin: mobile number)" autocomplete="username">
-<label>Password / PIN</label><input id="lgP" type="password" autocomplete="current-password">
+<label>Username</label><input id="lgE" type="text" autocapitalize="words" autocorrect="off" spellcheck="false" autocomplete="username">
+<label>Password</label><input id="lgP" type="password" autocomplete="current-password">
 <div id="lerr" class="bad" style="margin:12px 0;min-height:20px"></div>
 <button class="b" style="width:100%" onclick="doLogin()">Login</button>
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px"><button class="b o" onclick="fpLogin()">☝️ Fingerprint</button><input id="lgM" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="🔢 4 digit MPIN" style="padding:0 8px;text-align:center" oninput="pinLogin()"></div>
@@ -1079,7 +1079,7 @@ function vSet(){
   sec('Backup',vBak())+
   sec('Set MPIN / Fingerprint','<div class="card"><label>New 4-digit MPIN</label><input id="np" type="password" inputmode="numeric" maxlength="4"><button class="b" onclick="setPin()">Set MPIN</button> <button class="b o" onclick="setFp()">Enable Fingerprint</button></div>')+
   sec('Change Password','<div class="card"><label>Old password / PIN</label><input id="pw0" type="password" autocomplete="current-password"><label>New password / PIN</label><input id="pw1" type="password" autocomplete="new-password"><label>Confirm new password / PIN</label><input id="pw2" type="password" autocomplete="new-password"><div class="mu" style="margin:2px 0 8px">Members: 4-digit PIN or at least 6 characters. Admin: at least 6 characters.</div><button class="b" onclick="changePw()">Change Password</button></div>')+
-  '<button class="b o" style="width:100%;margin-top:4px" onclick="logout()">Logout</button></div>'}
+  '</div>'}
 
 function vBak(){
   var ok=lsGet('hcBkOk');
