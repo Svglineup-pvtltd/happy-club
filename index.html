@@ -121,11 +121,38 @@ body.view [onclick^="togglePay"],body.view [onclick^="markAll"],body.view [oncli
 .hd{background:linear-gradient(105deg,#0c5c4e,#083d34)!important}
 .hd .logo{width:56px!important;height:56px!important;background:#fff!important;border-radius:14px!important;display:flex;align-items:center;justify-content:center;font-size:36px;line-height:1;padding:0;flex:none}
 .hd{padding-bottom:18px!important}.hd .l{gap:12px!important}.hd .logo{width:70px!important;height:70px!important;border-radius:17px!important;font-size:46px!important}.hd h1{font-size:clamp(20px,6.4vw,26px)!important;line-height:1.2}.hd .s{font-size:clamp(12px,3.7vw,15px)!important}
+:root[data-t="3d"] .card:not([style*="background"]):not([class*="tint"]):not([class*="sm-"]):not(.big),:root[data-t="3d"] .box:not([style*="background"]):not([class*="tint"]):not([class*="sm-"]):not(.big),:root[data-t="3d"] .stat:not([style*="background"]):not([class*="tint"]):not([class*="sm-"]):not(.big),:root[data-t="3d"] .t:not([style*="background"]):not([class*="tint"]):not([class*="sm-"]):not(.big),:root[data-t="3d"] .stgs:not([style*="background"]):not([class*="tint"]):not([class*="sm-"]):not(.big){background-image:linear-gradient(180deg,#fff,#eef4f1)}
+:root[data-t="3d"] .card,:root[data-t="3d"] .box,:root[data-t="3d"] .stat,:root[data-t="3d"] .t,:root[data-t="3d"] .stgs{border-top-color:#fff;box-shadow:0 4px 0 #b9cbc3,0 9px 16px #0b3d3633}
+:root[data-t="3d"] .stat.big{background-image:linear-gradient(180deg,#12907d,var(--pr))}
+:root[data-t="3d"] .hd{background-image:linear-gradient(180deg,#127f70,#06423a);box-shadow:0 6px 0 #042e29,0 12px 18px #0004;margin-bottom:8px}
+:root[data-t="3d"] button{box-shadow:inset 0 2px 0 #ffffff66,inset 0 -3px 6px #0000001f,0 4px 0 #0003,0 7px 12px #0002}
+:root[data-t="3d"] button:active{translate:0 3px;box-shadow:inset 0 2px 5px #0003,0 1px 0 #0003}
+
+/* 3D home: glossy icon tiles */
+:root[data-t="3d"] body{background:radial-gradient(circle at 0 18%,#ffd3e6,transparent 45%),radial-gradient(circle at 100% 22%,#d3e6ff,transparent 45%),radial-gradient(circle at 0 58%,#ffe9b8,transparent 45%),radial-gradient(circle at 100% 82%,#cdf3d6,transparent 45%),#f6f4ff;background-attachment:fixed}
+:root[data-t="3d"] .hd{margin:10px 12px 6px;padding:14px!important;border:2px solid #fff;border-radius:28px!important;background:linear-gradient(160deg,#fff 45%,#e9e4ff)!important;box-shadow:0 10px 20px #4b3f8a2e,inset 0 -4px 10px #8b7be02e}
+:root[data-t="3d"] .hd h1{color:#089393!important;font-size:21px!important;font-weight:900;text-shadow:0 2px 0 #fff,0 4px 6px #0003}
+:root[data-t="3d"] .hd .s{display:inline-block;opacity:1;color:#fff!important;background:#10776f;border-radius:8px;padding:3px 9px;margin-top:3px;box-shadow:0 3px 6px #0003}
+:root[data-t="3d"] .hd+div button{background:#fff!important;color:#1e3a8a!important;border:2px solid #1e3a8a!important;border-radius:16px!important;box-shadow:0 5px 12px #1e3a8a30!important}
+:root[data-t="3d"] .box:has(>.tiles){background:none!important;border:0!important;box-shadow:none!important;padding:6px 0!important}
+:root[data-t="3d"] .tiles{gap:22px 8px}
+:root[data-t="3d"] .tiles .t{background:none!important;border:0!important;box-shadow:none!important;padding:0;min-height:0;gap:10px;color:#25214d;font-weight:800;font-size:14.5px}
+:root[data-t="3d"] .tiles .t span{width:84px;height:84px;border-radius:27px;font-size:46px;background:linear-gradient(155deg,color-mix(in srgb,var(--c) 45%,#fff),color-mix(in srgb,var(--c) 85%,#fff))!important;box-shadow:inset 0 4px 3px #ffffff80,inset 0 -6px 10px #0000002e,0 10px 16px color-mix(in srgb,var(--c) 35%,#0000001f);text-shadow:0 4px 5px #0005}
+:root[data-t="3d"] .tiles .t svg{width:54px;height:54px;filter:drop-shadow(0 4px 4px #0005)}
+:root[data-t="3d"] .tiles .t:active{transform:none;translate:0 3px}
+
+:root[data-t="3d"] .hd{padding:16px 12px!important}
+:root[data-t="3d"] .hd .l{width:100%;justify-content:center;gap:12px!important}
+:root[data-t="3d"] .hd .l>div:last-child{text-align:center;min-width:0}
+:root[data-t="3d"] .hd .logo{flex:none;width:60px!important;height:60px!important;font-size:38px!important;background:linear-gradient(160deg,#e9fbf8,#bfe9e2)!important;box-shadow:0 5px 10px #10776f40,inset 0 -3px 6px #10776f26}
+:root[data-t="3d"] .hd h1{font-size:clamp(19px,6vw,26px)!important;line-height:1.2;margin:0 0 6px;white-space:nowrap}
+:root[data-t="3d"] .hd .s{display:inline-block;margin:0;font-size:16px!important;font-weight:600;width:auto;white-space:nowrap;line-height:1.25;padding:3px 8px;border-radius:8px}
+:root[data-t="3d"] .hd{background:transparent!important;border-color:transparent!important;box-shadow:none!important}
 </style>
 </head>
 <body>
 <div class="hd">
-  <div class="l"><div class="logo" aria-label="Happy Club logo">🤝</div><div><h1>Happy Club Society</h1><div class="s">Deposit, Loan &amp; Interest Manager</div></div></div>
+  <div class="l"><div class="logo" aria-label="Happy Club logo">🤝</div><div><h1>Happy Club Society</h1><div class="s">Deposit, Loan &amp; Interest</div></div></div>
 </div>
 <div style="display:flex;justify-content:space-between;margin:10px 14px 0"><button id="mnuBtn" onclick="menuOpen()" aria-label="Menu" style="margin:0;width:44px;height:44px;border:0;border-radius:12px;background:#0b6b5d;color:#fff;font-size:24px">☰</button><button id="paidBtn" onclick="paidTop()" style="height:44px;padding:0 18px;border:0;border-radius:99px;background:#1a9b57;color:#fff;font-size:15px;font-weight:700">💰 Payment Done</button><span style="display:flex;gap:6px"><button id="ntBtn" onclick="ntOpen()" aria-label="Notifications" style="position:relative;width:44px;height:44px;border:0;border-radius:12px;background:#0b6b5d;color:#fff;font-size:20px">🔔<span id="ntN" style="display:none;position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;line-height:20px;border-radius:10px;background:#d32f2f;color:#fff;font-size:11px;font-weight:700"></span></button></span></div>
 <div class="wrap" id="v"></div>
@@ -180,7 +207,7 @@ return '<div onclick="event.stopPropagation()" style="text-align:center;padding:
 var KEY='happy_club_v1',TKEY='happy_club_theme',tab='home',cm=payMonth(),delId=null,delL=null,editId=null,selId=null,q='',fl='all',pb=null,showLF=false,lmem=false,payCards=[],dwOpen={},ptile=null;
 var S={members:[],loans:[],pay:{},gone:{},rate:0.5,dep:2000,dw:20000,ob:0,dwp:{},dwc:[],bi:[]};
 try{var raw=localStorage.getItem(KEY);if(raw)S=Object.assign(S,JSON.parse(raw))}catch(e){}
-var THEMES=['teal','blue','purple','orange','dark'];
+var THEMES=['teal','blue','purple','orange','dark','3d'];
 function setTheme(t){document.documentElement.setAttribute('data-t',t);try{localStorage.setItem(TKEY,t)}catch(e){}}
 function nextTheme(){var c=document.documentElement.getAttribute('data-t')||'teal';setTheme(THEMES[(THEMES.indexOf(c)+1)%THEMES.length])}
 (function(){var t='teal';try{t=localStorage.getItem(TKEY)||(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'teal')}catch(e){}document.documentElement.setAttribute('data-t',t)})();
@@ -708,12 +735,30 @@ function shareAlerts(){
   if(navigator.share){navigator.share({text:txt}).catch(function(){})}
   else openWA('?text='+encodeURIComponent(txt))}
 
-var TILES=[['month','Today','🗓️','#2456c7'],['dash','Summary','📊','#8b5cf6'],['hist','History','📒','#d9a406'],['pass','Passbook','📖','#e5484d'],['loan','Loans','💰','#f59e0b'],['diwali','Diwali Report','🪔','#f97316'],['pay','Diwali Payout','💸','#16a34a'],['mem','Members','👥','#0ea5e9']];
-var TITLES={month:'Today',dash:'Summary',loan:'Loans',mem:'Members',set:'Settings',bak:'Backup',hist:'History',pass:'Passbook',diwali:'Diwali Report',pay:'Diwali Payout',rep:'Report Details'};
+var TILES=[['month','Monthly','<svg width="36" height="36" viewBox="0 0 36 36" style="vertical-align:middle"><rect x="1" y="2" width="34" height="32" rx="6" fill="#fff" stroke="#c5cfcb"/><path d="M1 16V8a6 6 0 0 1 6-6h22a6 6 0 0 1 6 6v8z" fill="#e5484d"/><text x="18" y="30" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="800" fill="#14302a">'+new Date().getFullYear()+'</text><text x="18" y="13" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="800" fill="#fff">'+['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'][new Date().getMonth()]+'</text></svg>','#2456c7'],['dash','Summary','📊','#8b5cf6'],['hist','History','📒','#d9a406'],['pass','Passbook','📖','#e5484d'],['loan','Loans','💰','#f59e0b'],['diwali','Diwali Report','🪔','#f97316'],['pay','Diwali Payout','💸','#16a34a'],['mem','Members','👥','#0ea5e9']];
+var TITLES={month:'Monthly',dash:'Summary',loan:'Loans',mem:'Members',set:'Settings',bak:'Backup',hist:'History',pass:'Passbook',diwali:'Diwali Report',pay:'Diwali Payout',rep:'Report Details'};
 
 function scrollList(){setTimeout(function(){var e=$('mch')||$('ml');if(e)e.scrollIntoView({behavior:'smooth',block:'start'})},60)}
 function pickFl(c){fl=(fl===c?'':c);render();if(fl)scrollList()}
 function cardTap(){if(!fl)fl='all';render();scrollList()}
+function yearShare(){
+  var by={},dep=0,prin=0,int=0;
+  for(var k in S.pay)if(k>=cycStart())for(var id in S.pay[k]){var p=S.pay[k][id],d=+p.dep||0,r=+p.prin||0,i=+p.int||0;dep+=d;prin+=r;int+=i;by[id]=(by[id]||0)+d+r+i}
+  var txt=['*Happy Club - Yearly Hisab*','Nov '+cycY()+' – '+mlabel(today().slice(0,7)),'',
+    'Deposit: '+inr(dep),'Loan Installment: '+inr(prin),'Byaj: '+inr(int),'*Total Jama: '+inr(dep+prin+int)+'*','',
+    'Member wise jama:'].concat(S.members.map(function(m){return m.name+' - '+inr(by[m.id]||0)})).join('\n');
+  function wa(){openWA('?text='+encodeURIComponent(txt))}
+  if(navigator.share)navigator.share({text:txt}).catch(function(e){if(e.name!=='AbortError')wa()});else wa()}
+function monthShare(){
+  var paid=[],pend=[],dep=0,prin=0,int=0,baki=0;
+  S.members.forEach(function(m){var p=(S.pay[cm]||{})[m.id];
+    if(p){dep+=(+p.dep||0);prin+=(+p.prin||0);int+=(+p.int||0);paid.push(m.name+' - '+inr((+p.dep||0)+(+p.prin||0)+(+p.int||0)))}
+    else{var d=due(m.id,cm);baki+=d.total;pend.push(m.name+' - '+inr(d.total))}});
+  var txt=['*Happy Club - '+mlabel(cm)+' ka Hisab*','',
+    'Deposit: '+inr(dep),'Loan Installment: '+inr(prin),'Byaj: '+inr(int),'*Total Jama: '+inr(dep+prin+int)+'*','',
+    '✅ Paid ('+paid.length+')'].concat(paid,['','⏳ Pending ('+pend.length+') - '+inr(baki)],pend).join('\n');
+  function wa(){openWA('?text='+encodeURIComponent(txt))}
+  if(navigator.share)navigator.share({text:txt}).catch(function(e){if(e.name!=='AbortError')wa()});else wa()}
 function render(){
   var body={home:vHome,month:vMonth,dash:vDash,loan:vLoan,mem:vMem,set:vSet,bak:vBak,hist:vHist,pass:vPass,diwali:vDiwali,pay:vPay,rep:vRep}[tab]();
   var back=tab==='home'?'':'<div class="back"><button onclick="goBack()">← Back</button><b style="flex:1;text-align:center;font-size:20px">'+TITLES[tab]+'</b><button style="margin-left:auto" onclick="go(\'home\')">🏠 Home</button></div>';
@@ -800,15 +845,15 @@ function vMonth(){
   S.members.forEach(function(m){var p=(S.pay[cm]||{})[m.id];if(p){tdep+=(+p.dep||0);tprin+=(+p.prin||0);tint+=(+p.int||0)}});
   var mlab=ML[cmn-1]+' '+cy;
   var nw=new Date();
-  function bdg(t,m,fs){return '<span style="display:inline-flex;flex-direction:column;align-items:center;min-width:42px;border-radius:8px;overflow:hidden;border:1px solid var(--bd);vertical-align:middle;margin-right:6px;background:var(--card);line-height:1"><i style="font-style:normal;background:#e5484d;color:#fff;font-size:8px;font-weight:800;width:100%;text-align:center;padding:2px 0;letter-spacing:.3px">'+t+'</i><b style="font-size:'+fs+'px;padding:4px 6px;white-space:nowrap;color:var(--tx)">'+m+'</b></span>'}
-  var bd1=bdg('TODAY',nw.getDate(),16),bd2=bdg(cycY(),cycY()+1,13);
+  function bdg(t,m,fs,ts){return '<span style="display:inline-flex;flex-direction:column;align-items:center;min-width:42px;border-radius:8px;overflow:hidden;border:1px solid var(--bd);vertical-align:middle;margin-right:6px;background:var(--card);line-height:1"><i style="font-style:normal;background:#e5484d;color:#fff;font-size:'+(ts||8)+'px;font-weight:800;width:100%;text-align:center;padding:2px 0;letter-spacing:.3px">'+t+'</i><b style="font-size:'+fs+'px;padding:4px 6px;white-space:nowrap;color:var(--tx)">'+m+'</b></span>'}
+  var bd1=bdg('TODAY',nw.getDate(),16),bd2=bdg(cycY(),cycY()+1,14,12);
   function bx(l,v,c){return '<div class="stat" style="min-width:0;background:var(--bg)"><span>'+l+'</span><b style="color:'+c+'">'+v+'</b></div>'}
-  function sec(ic,t,sub,acc,tl,tv,b){return '<div class="card" onclick="cardTap()" style="cursor:pointer;padding:10px;margin-bottom:8px;border-left:5px solid '+acc+'"><div style="font-size:14px;font-weight:800;color:var(--tx)">'+ic+' '+t+' <span style="font-weight:600;font-size:12px;color:var(--mu)">'+(t?'· ':'')+sub+'</span></div>'+
+  function sec(ic,t,sub,acc,tl,tv,b,btn){return '<div class="card" onclick="cardTap()" style="position:relative;cursor:pointer;padding:10px;margin-bottom:8px;border-left:5px solid '+acc+'"><div style="min-height:34px;font-size:14px;font-weight:800;color:var(--tx)">'+ic+' '+t+' <span style="font-weight:600;font-size:12px;color:var(--mu)">'+(t?'· ':'')+sub+'</span></div>'+(btn||'')+
     '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0;padding:6px 10px;border:1.5px dashed var(--bd);border-radius:12px"><span style="font-size:13px;color:var(--mu);font-weight:600">'+tl+'</span><b class="ok" style="font-size:20px">'+tv+'</b></div>'+
     '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px">'+b+'</div></div>'}
   return '<div class="mo"><label>Month</label><select onchange="cm=this.value||cm;render()">'+mopts+'</select>'+
-  sec(bd1,'Monthly',mlab,'#2a6fc4','Month Total',inr(tdep+tprin+tint),bx('Month Amt.',inr(tdep),'var(--ok)')+bx('Loan Install.',inr(tprin),'#c47a10')+bx('Interest',inr(tint),'var(--ok)'))+
-  sec(bd2,'','Yearly: Nov '+cycY()+' – '+mlabel(today().slice(0,7)),'#0e8a77','Total Since Diwali',inr(ydep+yprin+yint),bx('Year Deposit',inr(ydep),'var(--ok)')+bx('Year Install.',inr(yprin),'#c47a10')+bx('Year Interest',inr(yint),'var(--ok)'))+
+  sec(bd1,'Monthly',mlab,'#2a6fc4','Month Total',inr(tdep+tprin+tint),bx('Month Amt.',inr(tdep),'var(--ok)')+bx('Loan Install.',inr(tprin),'#c47a10')+bx('Interest',inr(tint),'var(--ok)'),'<button class="chip w" aria-label="Monthly Hisab share karein" title="Monthly Hisab share karein" style="position:absolute;top:8px;right:10px;width:40px;height:36px;min-height:0;padding:0;margin:0;font-size:18px" onclick="event.stopPropagation();monthShare()">📤</button>')+
+  sec(bd2,'','Yearly: Nov '+cycY()+' – '+mlabel(today().slice(0,7)),'#0e8a77','Total Since Diwali',inr(ydep+yprin+yint),bx('Year Deposit',inr(ydep),'var(--ok)')+bx('Year Install.',inr(yprin),'#c47a10')+bx('Year Interest',inr(yint),'var(--ok)'),'<button class="chip w" aria-label="Yearly Hisab share karein" title="Yearly Hisab share karein" style="position:absolute;top:8px;right:10px;width:40px;height:36px;min-height:0;padding:0;margin:0;font-size:18px" onclick="event.stopPropagation();yearShare()">📤</button>')+
   '<div class="chips" id="mch" style="scroll-margin-top:8px">'+chips+(st.pn.length?'<button class="chip mk" onclick="markAll()">✔ Mark All</button><button class="chip w" onclick="remindAll()">📲 Remind</button>':'')+'</div><div id="ml">'+mList()+'</div></div>'}
 
 function mAgg(){var o={};
@@ -1140,9 +1185,9 @@ function vMem(){
 function vSet(){
   function sec(t,b){return '<details class="dd stgd"><summary class="stgs"><span>'+t+'</span><span class="ar">▾</span></summary><div class="stgb">'+b+'</div></details>'}
   var th=document.documentElement.getAttribute('data-t')||'teal';
-  return '<div class="stg"><div class="card"><div class="g2s"><div><label>Monthly deposit (₹)</label><input id="cd" type="number" value="'+S.dep+'"></div><div><label>Interest % / month</label><input id="cr" type="number" step="0.05" value="'+S.rate+'"></div></div>'+
-  '<button class="b" onclick="setCfg()">Save</button><div class="mu" style="margin-top:6px">0.5% = ₹50 on ₹10,000. Interest is charged on the full loan amount until the loan is closed. Old paid records do not change.</div></div>'+
-  '<div class="card"><label>Theme</label><div class="thr">'+[['teal','Teal'],['blue','Blue'],['purple','Purple'],['orange','Orange'],['dark','Dark']].map(function(t){return '<button class="b'+(th===t[0]?'':' o')+'" onclick="setTheme(\''+t[0]+'\');render()">'+t[1]+'</button>'}).join('')+'</div></div>'+
+  return '<div class="stg">'+sec('Deposit &amp; Byaj Settings','<div class="card"><div class="g2s"><div><label>Monthly deposit (₹)</label><input id="cd" type="number" value="'+S.dep+'"></div><div><label>Interest % / month</label><input id="cr" type="number" step="0.05" value="'+S.rate+'"></div></div>'+
+  '<button class="b" onclick="setCfg()">Save</button><div class="mu" style="margin-top:6px">0.5% = ₹50 on ₹10,000. Interest is charged on the full loan amount until the loan is closed. Old paid records do not change.</div></div>')+
+  '<div class="card"><label>Theme</label><div class="thr">'+[['teal','Teal'],['blue','Blue'],['purple','Purple'],['orange','Orange'],['dark','Dark'],['3d','3D']].map(function(t){return '<button class="b'+(th===t[0]?'':' o')+'" onclick="setTheme(\''+t[0]+'\');render()">'+t[1]+'</button>'}).join('')+'</div></div>'+
   sec('Backup',vBak())+
   sec('Set MPIN / Fingerprint','<div class="card"><label>New 4-digit MPIN</label><input id="np" type="password" inputmode="numeric" maxlength="4"><button class="b" onclick="setPin()">Set MPIN</button> <button class="b o" onclick="setFp()">Enable Fingerprint</button></div>')+
   sec('Change Password','<div class="card"><label>Old password / PIN</label><input id="pw0" type="password" autocomplete="current-password"><label>New password / PIN</label><input id="pw1" type="password" autocomplete="new-password"><label>Confirm new password / PIN</label><input id="pw2" type="password" autocomplete="new-password"><div class="mu" style="margin:2px 0 8px">Members: 4-digit PIN or at least 6 characters. Admin: at least 6 characters.</div><button class="b" onclick="changePw()">Change Password</button></div>')+
