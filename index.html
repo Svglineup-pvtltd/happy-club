@@ -263,6 +263,10 @@ function payTxt(mid,d,m){return '✅ '+name(mid)+' paid '+inr(d.total)+' for '+m
 function myMid(){var u=String(AU.currentUser.email).split('@')[0],r='',L;
   if(/^\d{10}$/.test(u))L=S.members.filter(function(m){return String(m.ph||'').replace(/\D/g,'').slice(-10)===u});
   else L=S.members.filter(function(m){return loginId(m.name)===u});
+  var an={'8878069586':'Tilendra Khare','9630691127':'Dileep Rajak'}[u];
+  if(L.length!==1&&an){var k=function(v){return String(v).toLowerCase().replace(/[^a-z]/g,'')};
+    L=S.members.filter(function(m){return k(m.name)===k(an)});
+    if(!L.length)L=S.members.filter(function(m){return loginId(m.name)===loginId(an)})}
   if(L.length===1)r=L[0].id;return r}
 var pcOpen=false;
 function pcBox(){if(!(AU&&AU.currentUser))return '';
@@ -276,7 +280,16 @@ function pcBox(){if(!(AU&&AU.currentUser))return '';
   return ''}
 function payClaim(){if(!DB||!(AU&&AU.currentUser))return say('Log in first.');
   var mid=myMid();if(mid)return payClaim2(mid);
-  say('Your login name does not match one member in the list. Please ask the admin to check your name.')}
+  pickMe()}
+function pickMe(){var u=String(AU.currentUser.email).split('@')[0];
+  var L=S.members.filter(function(m){return loginId(m.name)===u});if(!L.length)L=S.members;
+  if(!L.length)return say('No members in the list yet.');
+  var o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:150;background:#0008;display:flex;align-items:center;justify-content:center;padding:20px';
+  var b=document.createElement('div');b.style.cssText='background:#fff;color:#14302d;border-radius:18px;padding:16px;width:100%;max-width:360px;max-height:75%;overflow:auto';
+  var h=document.createElement('b');h.textContent='Select your name';b.appendChild(h);
+  function add(t,f,c){var x=document.createElement('button');x.textContent=t;x.style.cssText='display:block;width:100%;margin-top:8px;padding:12px;border:0;border-radius:10px;font-size:15px;color:#fff;background:'+c;x.onclick=function(){o.remove();if(f)f()};b.appendChild(x)}
+  L.forEach(function(m){add(m.name,function(){payClaim2(m.id)},'#0b6b5d')});
+  add('Cancel',null,'#777');o.appendChild(b);document.body.appendChild(o)}
 function payClaim2(mid){if(!mid)return;var d=due(mid,cm);
   if((S.pay[cm]||{})[mid])return say(name(mid)+': '+mlabel(cm)+' is already marked paid.');
   if(PCL.some(function(c){return !c.s&&c.mid===mid&&c.mk===cm}))return say('Already sent to admin. Waiting for confirmation.');
