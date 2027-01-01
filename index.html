@@ -648,12 +648,19 @@ function stmtPdf(txt){
   txt.split('\n').slice(1).forEach(function(raw){
     var emoji=/^[^A-Za-z0-9•\u0900-\u097F]/.test(raw),t=raw.replace(/^[^A-Za-z0-9•\u0900-\u097F]+/,'').trim(),m;
     function para(x){g.font='32px sans-serif';var l='';x.split(' ').concat(null).forEach(function(w){var q=w===null?l:(l?l+' '+w:w);if(l&&(w===null||g.measureText(q).width>1080)){need(48);tx(l,70,y+25,32,false,'#4b5660','left',1100);y+=46;l=w}else l=q})}
+    if(raw.charAt(0)==='\u0004'){var q4=raw.split('\u0004'),kind=q4[1],hd=kind==='h';
+      need(64);if(kind!=='r')box(60,y,W-120,64,hd?G:'#e6f3f0');
+      tx(q4[2],80,y+32,32,kind!=='r',hd?'#fff':'#111');
+      tx(q4[3],880,y+32,32,true,hd?'#fff':'#15803d','right');tx(q4[4],W-80,y+32,32,true,hd?'#fff':'#c62f31','right');
+      y+=62;line();y+=2;return}
     if(raw==='\u0003'){y+=10;box(60,y,W-120,3,G);y+=10;return}
     if(raw.charAt(0)==='\u0001'){para(raw.slice(1));return}
     if(raw.charAt(0)==='\u0002'){var z=raw.slice(1).split('\u0002');if(z[0].length+z[1].length>52){para(z[0]);para(z[1])}else row(z[0],z[1],/pending/i.test(z[0]+z[1])&&!/₹0$/.test(z[1])?'#c62f31':'#111');return}
     if(!t)return;
     if(raw.indexOf('📅')===0&&/ Report$/.test(t)){tx(t.replace(/ Report$/,'').toUpperCase(),W/2,y+50,46,true,'#111','center',1080);y+=100;return}
     var i=t.lastIndexOf(': '),a=t.slice(0,i),v=t.slice(i+2);
+    if(raw.indexOf('📅')===0&&/ - Yearly$/.test(t)){tx('YEARLY STATEMENT',W/2,y+50,46,true,'#111','center');y+=100;
+      box(60,y,W-120,90,'#e6f3f0');tx(t.replace(/ - Yearly$/,''),W/2,y+46,48,true,G,'center',1080);y+=106;return}
     if(raw.indexOf('📅')===0){var pb=/ - Passbook$/.test(t);
       tx(pb?'PASSBOOK':'MONTHLY STATEMENT',W/2,y+50,46,true,'#111','center');y+=100;
       box(60,y,W-120,90,'#e6f3f0');tx(t.replace(/ - Passbook$| Statement$/,''),W/2,y+46,48,true,G,'center',1080);y+=106}
@@ -749,6 +756,46 @@ function yearShare(){
     'Member wise jama:'].concat(S.members.map(function(m){return m.name+' - '+inr(by[m.id]||0)})).join('\n');
   function wa(){openWA('?text='+encodeURIComponent(txt))}
   if(navigator.share)navigator.share({text:txt}).catch(function(e){if(e.name!=='AbortError')wa()});else wa()}
+/* Yearly statement (Nov - Oct): past and current months show Collected + Pending, future months show a dash. */
+function yearRows(){
+  var y=cycY(),m=11,now=payMonth(),cnt={},rows=[],tc=0,tp=0;
+  for(var i=0;i<12;i++){var k=y+'-'+p2(m),col=0,pend=0,P=S.pay[k]||{},due1={};
+    for(var id in P)col+=+P[id].total||0;
+    if(k<=now)S.members.forEach(function(x){if(P[x.id])return;var d=due(x.id,k),pr=0,it=0;
+      if(d.lid){pr=Math.max(0,Math.min(d.prin,d.out-(cnt[d.lid]||0)));cnt[d.lid]=(cnt[d.lid]||0)+pr;it=pr?d.int:0}
+      pend+=d.dep+pr+it;due1[x.id]={dep:d.dep,prin:pr,int:it,total:d.dep+pr+it}});
+    var show=k<=now||col>0;tc+=col;tp+=pend;
+    rows.push({k:k,show:show,col:col,pend:pend,due:due1});
+    m++;if(m>12){m=1;y++}}
+  return{rows:rows,col:tc,pend:tp}}
+function yearText(){
+  var ML=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  function full(k){return ML[+k.slice(5)-1]+' '+k.slice(0,4)}
+  var r=yearRows(),R=r.rows;
+  return ['x','📅 '+full(R[0].k)+' - '+full(R[11].k)+' - Yearly','\u0004h\u0004Month\u0004Collected\u0004Pending']
+    .concat(R.map(function(o){return '\u0004r\u0004'+full(o.k)+'\u0004'+(o.show?inr(o.col):'—')+'\u0004'+(o.show?inr(o.pend):'—')}),
+    ['\u0004t\u0004Total\u0004'+inr(r.col)+'\u0004'+inr(r.pend)]).join('\n')}
+function yearPdf(){shareDoc(yearText(),'Happy Club Society - Yearly '+cycY()+'-'+(cycY()+1)+'.pdf')}
+/* TODAY icon: all months of the year; tap a month to open it. */
+function allMonths(){
+  var r=yearRows(),g='display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:6px;align-items:center;';
+  function row(a,b,c,x){return '<div style="'+g+'padding:9px 4px;border-bottom:1px solid var(--bd);font-size:14px'+(x||'')+'"><span>'+a+'</span><b class="ok" style="text-align:right">'+b+'</b><b class="bad" style="text-align:right">'+c+'</b></div>'}
+  var h=r.rows.map(function(o){return '<div role="button" tabindex="0" style="cursor:pointer" onclick="monthDetail(\''+o.k+'\')">'+row(mlabel(o.k),o.show?inr(o.col):'—',o.show?inr(o.pend):'—',o.k===cm?';background:#10776f22;font-weight:800':'')+'</div>'}).join('');
+  dlgOpen('All months '+cycY()+'-'+(cycY()+1),[{t:'Close'}],
+    '<div style="margin-bottom:12px">'+row('Month','Collected','Pending',';font-weight:800')+'<div style="max-height:50vh;overflow:auto">'+h+'</div>'+row('Total',inr(r.col),inr(r.pend),';font-weight:800')+'</div>')}
+function monthDetail(k){
+  var o=yearRows().rows.filter(function(r){return r.k===k})[0],P=S.pay[k]||{},T={dep:0,prin:0,int:0},n=0,h='';
+  function ln(a,b,c){return '<div style="display:flex;justify-content:space-between;gap:8px;padding:2px 0;font-size:13px"><span class="mu">'+a+'</span><b'+(c?' class="'+c+'"':'')+'>'+b+'</b></div>'}
+  S.members.forEach(function(x){var p=P[x.id],d=p||o.due[x.id];if(!d)return;
+    if(p){n++;T.dep+=+p.dep||0;T.prin+=+p.prin||0;T.int+=+p.int||0}
+    h+='<div style="padding:8px 0;border-bottom:1px solid var(--bd)"><div style="display:flex;justify-content:space-between;gap:8px"><b>'+esc(x.name)+'</b><b class="'+(p?'ok':'bad')+'">'+inr(d.total)+'</b></div>'+
+      ln('Deposit',inr(d.dep))+(d.prin?ln('Loan installment',inr(d.prin)):'')+(d.int?ln('Interest',inr(d.int)):'')+
+      ln('Status',p?'✔ Paid'+(p.date?' '+pdfD(p.date):''):'Pending',p?'ok':'bad')+'</div>'});
+  var sum='<div style="padding:8px 10px;margin-bottom:8px;border:1px solid var(--bd);border-radius:12px">'+
+    ln('Collected',inr(o.col),'ok')+ln('Pending',inr(o.pend),'bad')+ln('Deposit',inr(T.dep))+ln('Loan installment',inr(T.prin))+ln('Interest',inr(T.int))+ln('Paid members',n+' / '+S.members.length)+'</div>';
+  dlgOpen(mlabel(k)+' details',[{t:'← All months',o:1,f:allMonths},{t:'Open month',f:function(){pickMonth(k)}}],
+    '<div style="max-height:55vh;overflow:auto;margin-bottom:12px">'+(h?sum+h:'<p class="mu">No entries for this month yet.</p>')+'</div>')}
+function pickMonth(k){cm=k;dlgClose();render()}
 function monthShare(){
   var paid=[],pend=[],dep=0,prin=0,int=0,baki=0;
   S.members.forEach(function(m){var p=(S.pay[cm]||{})[m.id];
@@ -846,14 +893,14 @@ function vMonth(){
   var mlab=ML[cmn-1]+' '+cy;
   var nw=new Date();
   function bdg(t,m,fs,ts){return '<span style="display:inline-flex;flex-direction:column;align-items:center;min-width:42px;border-radius:8px;overflow:hidden;border:1px solid var(--bd);vertical-align:middle;margin-right:6px;background:var(--card);line-height:1"><i style="font-style:normal;background:#e5484d;color:#fff;font-size:'+(ts||8)+'px;font-weight:800;width:100%;text-align:center;padding:2px 0;letter-spacing:.3px">'+t+'</i><b style="font-size:'+fs+'px;padding:4px 6px;white-space:nowrap;color:var(--tx)">'+m+'</b></span>'}
-  var bd1=bdg('TODAY',nw.getDate(),16),bd2=bdg(cycY(),cycY()+1,14,12);
+  var bd1='<span role="button" tabindex="0" aria-label="All months" onclick="event.stopPropagation();allMonths()">'+bdg('TODAY',nw.getDate(),16)+'</span>',bd2=bdg(cycY(),cycY()+1,14,12);
   function bx(l,v,c){return '<div class="stat" style="min-width:0;background:var(--bg)"><span>'+l+'</span><b style="color:'+c+'">'+v+'</b></div>'}
   function sec(ic,t,sub,acc,tl,tv,b,btn){return '<div class="card" onclick="cardTap()" style="position:relative;cursor:pointer;padding:10px;margin-bottom:8px;border-left:5px solid '+acc+'"><div style="min-height:34px;font-size:14px;font-weight:800;color:var(--tx)">'+ic+' '+t+' <span style="font-weight:600;font-size:12px;color:var(--mu)">'+(t?'· ':'')+sub+'</span></div>'+(btn||'')+
     '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0;padding:6px 10px;border:1.5px dashed var(--bd);border-radius:12px"><span style="font-size:13px;color:var(--mu);font-weight:600">'+tl+'</span><b class="ok" style="font-size:20px">'+tv+'</b></div>'+
     '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px">'+b+'</div></div>'}
   return '<div class="mo"><label>Month</label><select onchange="cm=this.value||cm;render()">'+mopts+'</select>'+
   sec(bd1,'Monthly',mlab,'#2a6fc4','Month Total',inr(tdep+tprin+tint),bx('Month Amt.',inr(tdep),'var(--ok)')+bx('Loan Install.',inr(tprin),'#c47a10')+bx('Interest',inr(tint),'var(--ok)'),'<button class="chip w" aria-label="Monthly Hisab share karein" title="Monthly Hisab share karein" style="position:absolute;top:8px;right:10px;width:40px;height:36px;min-height:0;padding:0;margin:0;font-size:18px" onclick="event.stopPropagation();monthShare()">📤</button>')+
-  sec(bd2,'','Yearly: Nov '+cycY()+' – '+mlabel(today().slice(0,7)),'#0e8a77','Total Since Diwali',inr(ydep+yprin+yint),bx('Year Deposit',inr(ydep),'var(--ok)')+bx('Year Install.',inr(yprin),'#c47a10')+bx('Year Interest',inr(yint),'var(--ok)'),'<button class="chip w" aria-label="Yearly Hisab share karein" title="Yearly Hisab share karein" style="position:absolute;top:8px;right:10px;width:40px;height:36px;min-height:0;padding:0;margin:0;font-size:18px" onclick="event.stopPropagation();yearShare()">📤</button>')+
+  sec(bd2,'','Yearly: Nov '+cycY()+' – '+mlabel(today().slice(0,7)),'#0e8a77','Total Since Diwali',inr(ydep+yprin+yint),bx('Year Deposit',inr(ydep),'var(--ok)')+bx('Year Install.',inr(yprin),'#c47a10')+bx('Year Interest',inr(yint),'var(--ok)'),'<button class="chip w" aria-label="Yearly Hisab share karein" title="Yearly Hisab share karein" style="position:absolute;top:8px;right:10px;width:40px;height:36px;min-height:0;padding:0;margin:0;font-size:18px" onclick="event.stopPropagation();yearPdf()">📤</button>')+
   '<div class="chips" id="mch" style="scroll-margin-top:8px">'+chips+(st.pn.length?'<button class="chip mk" onclick="markAll()">✔ Mark All</button><button class="chip w" onclick="remindAll()">📲 Remind</button>':'')+'</div><div id="ml">'+mList()+'</div></div>'}
 
 function mAgg(){var o={};
